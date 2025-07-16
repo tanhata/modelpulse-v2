@@ -1,15 +1,15 @@
 {
   "files": {
     "main.css": "/modelpulse-v2/static/css/main.c5484a72.css",
-    "main.js": "/modelpulse-v2/static/js/main.488ce156.js",
+    "main.js": "/modelpulse-v2/static/js/main.c245278d.js",
     "static/js/453.40fadec1.chunk.js": "/modelpulse-v2/static/js/453.40fadec1.chunk.js",
     "index.html": "/modelpulse-v2/index.html",
     "main.c5484a72.css.map": "/modelpulse-v2/static/css/main.c5484a72.css.map",
-    "main.488ce156.js.map": "/modelpulse-v2/static/js/main.488ce156.js.map",
+    "main.c245278d.js.map": "/modelpulse-v2/static/js/main.c245278d.js.map",
     "453.40fadec1.chunk.js.map": "/modelpulse-v2/static/js/453.40fadec1.chunk.js.map"
   },
   "entrypoints": [
     "static/css/main.c5484a72.css",
-    "static/js/main.488ce156.js"
+    "static/js/main.c245278d.js"
   ]
 }
