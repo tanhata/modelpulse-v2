@@ -1,9 +1,8 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell, AreaChart, Area, ReferenceLine } from 'recharts';
-import { BarChart3, AlertTriangle, TrendingUp, Activity, FileText, Clock, CheckCircle, XCircle, AlertCircle, Globe, Grid3X3, Bell, Eye, ArrowUp, ArrowDown, Zap, Shield } from 'lucide-react';
-import * as THREE from 'three';
+import React, { useState } from 'react';
+import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, BarChart, Bar, AreaChart, Area, ReferenceLine } from 'recharts';
+import { BarChart3, AlertTriangle, TrendingUp, Activity, FileText, Globe, Eye, ArrowUp, ArrowDown, AlertCircle, CheckCircle, Zap, Shield, XCircle, Clock } from 'lucide-react';
 
-// Sample deployment data for 3D visualization
+// Sample data
 const deploymentData = [
   { id: 1, name: 'US-East-1', lat: 39.0458, lng: -76.6413, status: 'healthy', latency: 45, throughput: 850, modelType: 'LLM' },
   { id: 2, name: 'EU-West-1', lat: 53.3478, lng: -6.2597, status: 'warning', latency: 72, throughput: 420, modelType: 'Vision' },
@@ -13,7 +12,6 @@ const deploymentData = [
   { id: 6, name: 'Singapore', lat: 1.3521, lng: 103.8198, status: 'healthy', latency: 41, throughput: 750, modelType: 'Edge' }
 ];
 
-// Enhanced data with timestamps and thresholds
 const accuracyData = [
   { x: 30, y: 0.85 }, { x: 32, y: 0.83 }, { x: 34, y: 0.86 }, { x: 36, y: 0.84 },
   { x: 38, y: 0.87 }, { x: 40, y: 0.85 }, { x: 42, y: 0.88 }, { x: 44, y: 0.86 },
@@ -42,15 +40,183 @@ const driftData = [
 ];
 
 const trainingData = [
-  { step: 100, loss: 0.8, accuracy: 0.65, learningRate: 0.001, valLoss: 0.85, valAccuracy: 0.62, forwardTime: 35, backwardTime: 52, forwardMemory: 1.2, backwardMemory: 1.8, forwardGPU: 88, backwardGPU: 82 },
-  { step: 200, loss: 0.6, accuracy: 0.72, learningRate: 0.001, valLoss: 0.68, valAccuracy: 0.70, forwardTime: 33, backwardTime: 50, forwardMemory: 1.4, backwardMemory: 1.9, forwardGPU: 89, backwardGPU: 84 },
-  { step: 300, loss: 0.45, accuracy: 0.78, learningRate: 0.0008, valLoss: 0.52, valAccuracy: 0.75, forwardTime: 31, backwardTime: 48, forwardMemory: 1.5, backwardMemory: 2.0, forwardGPU: 90, backwardGPU: 85 },
-  { step: 400, loss: 0.35, accuracy: 0.83, learningRate: 0.0008, valLoss: 0.42, valAccuracy: 0.80, forwardTime: 30, backwardTime: 47, forwardMemory: 1.6, backwardMemory: 2.0, forwardGPU: 91, backwardGPU: 86 },
-  { step: 500, loss: 0.28, accuracy: 0.87, learningRate: 0.0006, valLoss: 0.35, valAccuracy: 0.84, forwardTime: 29, backwardTime: 46, forwardMemory: 1.7, backwardMemory: 2.1, forwardGPU: 91, backwardGPU: 87 },
-  { step: 600, loss: 0.22, accuracy: 0.89, learningRate: 0.0006, valLoss: 0.28, valAccuracy: 0.87, forwardTime: 28, backwardTime: 46, forwardMemory: 1.7, backwardMemory: 2.1, forwardGPU: 92, backwardGPU: 87 },
-  { step: 700, loss: 0.18, accuracy: 0.91, learningRate: 0.0004, valLoss: 0.24, valAccuracy: 0.88, forwardTime: 28, backwardTime: 46, forwardMemory: 1.8, backwardMemory: 2.1, forwardGPU: 92, backwardGPU: 88 },
-  { step: 800, loss: 0.15, accuracy: 0.92, learningRate: 0.0004, valLoss: 0.22, valAccuracy: 0.89, forwardTime: 28, backwardTime: 46, forwardMemory: 1.8, backwardMemory: 2.1, forwardGPU: 92, backwardGPU: 88 },
+  { step: 100, loss: 0.8, accuracy: 0.65, forwardTime: 35, backwardTime: 52 },
+  { step: 200, loss: 0.6, accuracy: 0.72, forwardTime: 33, backwardTime: 50 },
+  { step: 300, loss: 0.45, accuracy: 0.78, forwardTime: 31, backwardTime: 48 },
+  { step: 400, loss: 0.35, accuracy: 0.83, forwardTime: 30, backwardTime: 47 },
+  { step: 500, loss: 0.28, accuracy: 0.87, forwardTime: 29, backwardTime: 46 },
+  { step: 600, loss: 0.22, accuracy: 0.89, forwardTime: 28, backwardTime: 46 },
+  { step: 700, loss: 0.18, accuracy: 0.91, forwardTime: 28, backwardTime: 46 },
+  { step: 800, loss: 0.15, accuracy: 0.92, forwardTime: 28, backwardTime: 46 },
 ];
+
+// Metric explanations for junior engineers
+const metricExplanations = {
+  'Current Accuracy': {
+    definition: 'Percentage of correct predictions made by the model',
+    whatItMeans: 'Higher is better. Shows how often your model gets the right answer.',
+    goodRange: '85-95%',
+    troubleshooting: {
+      low: 'Model needs retraining with more or better quality data',
+      high: 'Great! Monitor for overfitting if accuracy is suspiciously high (>98%)'
+    }
+  },
+  'Avg Latency': {
+    definition: 'Average time it takes for the model to make a prediction',
+    whatItMeans: 'Lower is better. This affects user experience - users hate waiting.',
+    goodRange: '< 100ms for real-time, < 1s for batch',
+    troubleshooting: {
+      high: 'Scale up infrastructure, optimize model, or use model compression',
+      low: 'Excellent! Your users are getting fast responses'
+    }
+  },
+  'Drift Score': {
+    definition: 'How much your current data differs from training data',
+    whatItMeans: 'Lower is better. High drift means your model may start failing.',
+    goodRange: '< 0.3 good, 0.3-0.7 monitor, > 0.7 retrain',
+    troubleshooting: {
+      high: 'Retrain model with recent data - your data distribution has changed',
+      low: 'Good! Your data is consistent with what the model was trained on'
+    }
+  },
+  'Active Models': {
+    definition: 'Number of model instances currently running',
+    whatItMeans: 'More instances = can handle more requests but costs more money.',
+    goodRange: 'Depends on traffic - monitor CPU/memory usage',
+    troubleshooting: {
+      high: 'Check if you need this many instances - might be wasting money',
+      low: 'Make sure you can handle traffic spikes'
+    }
+  },
+  'Training Loss': {
+    definition: 'How "wrong" the model is during training (lower = better)',
+    whatItMeans: 'Should decrease over time. If it stops decreasing, training may be stuck.',
+    goodRange: 'Continuously decreasing, final value depends on problem',
+    troubleshooting: {
+      high: 'Try different learning rate, more training data, or different model architecture',
+      plateau: 'Model may have learned all it can - check if accuracy is still improving'
+    }
+  },
+  'Peak Memory': {
+    definition: 'Maximum GPU/CPU memory used during training or inference',
+    whatItMeans: 'Higher usage = more expensive. Too high = crashes.',
+    goodRange: '< 80% of available memory for safety margin',
+    troubleshooting: {
+      high: 'Reduce batch size, use gradient checkpointing, or get bigger GPUs',
+      low: 'You might be able to increase batch size for faster training'
+    }
+  },
+  'Effective Throughput': {
+    definition: 'How many data samples processed per second',
+    whatItMeans: 'Higher = faster training/inference. Measures compute efficiency.',
+    goodRange: 'Maximize within memory constraints',
+    troubleshooting: {
+      low: 'Check for data loading bottlenecks, increase batch size, or optimize preprocessing',
+      high: 'Great! Your pipeline is efficient'
+    }
+  },
+  'Features at Risk': {
+    definition: 'Number of input features showing significant data drift',
+    whatItMeans: 'Features that changed since training - may hurt model performance.',
+    goodRange: '0 features at risk',
+    troubleshooting: {
+      high: 'Investigate why these features changed - data pipeline issue or real-world change?',
+      zero: 'Excellent! Your features are stable'
+    }
+  },
+  'Avg Drift Score': {
+    definition: 'Average drift across all features',
+    whatItMeans: 'Overall health of your data consistency.',
+    goodRange: '< 0.3',
+    troubleshooting: {
+      high: 'Multiple features drifting - likely need model retraining',
+      low: 'Good data consistency'
+    }
+  },
+  'Days Since Retrain': {
+    definition: 'How long since the model was last retrained',
+    whatItMeans: 'Older models may become stale as real-world data changes.',
+    goodRange: '< 30 days for dynamic domains, < 90 days for stable domains',
+    troubleshooting: {
+      high: 'Schedule retraining, especially if you see accuracy drops or high drift',
+      low: 'Model is fresh'
+    }
+  }
+};
+
+// Chart explanations
+const chartExplanations = {
+  'ACCURACY': {
+    explanation: 'Your model is getting more answers wrong than usual. This could mean: 1) Bad data coming in, 2) Real-world patterns changed, 3) Infrastructure issues.',
+    action: 'Check data pipeline logs and compare recent predictions with expected outcomes.'
+  },
+  'LATENCY': {
+    explanation: 'Users are waiting longer for responses. This hurts user experience and could be caused by: 1) Too much traffic, 2) Slow infrastructure, 3) Model complexity.',
+    action: 'Add more servers in the affected region or optimize the model for faster inference.'
+  },
+  'CONFIDENCE': {
+    explanation: 'Your model is consistently sure about its predictions. Stable confidence is good - it means the model is not getting confused by new data.',
+    action: 'Keep monitoring. Sudden confidence drops could indicate data drift or model issues.'
+  },
+  'DRIFT SCORE': {
+    explanation: 'Your input data has changed dramatically from training data. The model was never taught to handle this type of data, so it will perform poorly.',
+    action: 'Stop using this model and retrain immediately with recent data. This is urgent!'
+  }
+};
+
+// Status explanations
+const statusExplanations = {
+  'Below Threshold': {
+    meaning: 'Model performance is below acceptable levels',
+    urgency: 'HIGH',
+    action: 'Immediate attention required - check data quality and consider retraining'
+  },
+  'Healthy': {
+    meaning: 'All systems operating within normal parameters',
+    urgency: 'LOW',
+    action: 'Continue monitoring - no action needed'
+  },
+  'High Latency': {
+    meaning: 'Response times are slower than expected',
+    urgency: 'MEDIUM',
+    action: 'Scale up infrastructure or optimize model performance'
+  },
+  'Normal': {
+    meaning: 'Performance is within expected ranges',
+    urgency: 'LOW',
+    action: 'Keep monitoring for any changes'
+  },
+  'Stable': {
+    meaning: 'Metrics are consistent and predictable',
+    urgency: 'LOW',
+    action: 'Good baseline established - watch for deviations'
+  },
+  'Critical': {
+    meaning: 'System requires immediate intervention',
+    urgency: 'CRITICAL',
+    action: 'Stop current operations and investigate immediately'
+  },
+  'Converging Well': {
+    meaning: 'Training is progressing smoothly and learning is happening',
+    urgency: 'LOW',
+    action: 'Continue training - everything looks good'
+  },
+  'Optimized': {
+    meaning: 'System performance is running at optimal efficiency',
+    urgency: 'LOW',
+    action: 'Maintain current configuration'
+  },
+  'Operational': {
+    meaning: 'System is running normally without issues',
+    urgency: 'LOW',
+    action: 'Continue normal operations'
+  },
+  'Warning': {
+    meaning: 'System needs attention but is still functional',
+    urgency: 'MEDIUM',
+    action: 'Investigate and address the underlying issue'
+  }
+};
 
 // Enhanced Critical Alert Banner Component
 const CriticalAlertBanner = ({ alerts, onViewDetails, onDismiss }) => {
@@ -82,8 +248,10 @@ const CriticalAlertBanner = ({ alerts, onViewDetails, onDismiss }) => {
   );
 };
 
-// Enhanced Metric Card Component with thresholds and trends
+// Enhanced Metric Card Component
 const MetricCard = ({ title, value, threshold, trend, unit = '', status = 'normal' }) => {
+  const [showTooltip, setShowTooltip] = useState(false);
+  
   const getTrendIcon = () => {
     if (trend > 0) return <ArrowUp size={16} className="trend-up" />;
     if (trend < 0) return <ArrowDown size={16} className="trend-down" />;
@@ -99,28 +267,197 @@ const MetricCard = ({ title, value, threshold, trend, unit = '', status = 'norma
     }
   };
 
+  const explanation = metricExplanations[title];
+  const isHigh = status === 'critical' || status === 'warning';
+
+  const handleHelpClick = () => {
+    setShowTooltip(prev => !prev);
+  };
+
+  // Close tooltip when clicking outside
+  React.useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (showTooltip && !event.target.closest('.metric-card')) {
+        setShowTooltip(false);
+      }
+    };
+
+    if (showTooltip) {
+      document.addEventListener('click', handleClickOutside);
+      return () => document.removeEventListener('click', handleClickOutside);
+    }
+  }, [showTooltip]);
+
   return (
-    <div className={`metric-card ${status}`}>
+    <div className={`metric-card ${status}`} style={{ position: 'relative' }}>
       <div className="metric-header">
-        <h4>{title}</h4>
+        <div className="metric-title-group">
+          <h4>{title}</h4>
+          {explanation && (
+            <div 
+              className="help-button"
+              onClick={handleHelpClick}
+              style={{ cursor: 'pointer', userSelect: 'none' }}
+            >
+              <Eye size={14} />
+            </div>
+          )}
+        </div>
         {getTrendIcon()}
       </div>
+      
       <div className="metric-value" style={{ color: getStatusColor() }}>
         {value}{unit}
       </div>
+      
       {threshold && (
         <div className="metric-threshold">
           Threshold: {threshold}{unit}
+        </div>
+      )}
+
+      {showTooltip && explanation && (
+        <div className="metric-tooltip" style={{ position: 'absolute', zIndex: 1000 }}>
+          <div className="tooltip-header">
+            <h5>Help: {title}</h5>
+            <div 
+              className="tooltip-close-x"
+              onClick={() => setShowTooltip(false)}
+            >
+              ✕
+            </div>
+          </div>
+          
+          <div className="tooltip-section">
+            <h6>What is this?</h6>
+            <p>{explanation.definition}</p>
+          </div>
+          
+          <div className="tooltip-section">
+            <h6>Why it matters</h6>
+            <p>{explanation.whatItMeans}</p>
+          </div>
+          
+          <div className="tooltip-section">
+            <h6>Good range</h6>
+            <p className="range-text">{explanation.goodRange}</p>
+          </div>
+          
+          <div className="tooltip-section">
+            <h6>What to do</h6>
+            <p className={isHigh ? 'troubleshoot-warning' : 'troubleshoot-good'}>
+              {isHigh ? 
+                (explanation.troubleshooting.high || explanation.troubleshooting.plateau) : 
+                (explanation.troubleshooting.low || explanation.troubleshooting.zero)
+              }
+            </p>
+          </div>
         </div>
       )}
     </div>
   );
 };
 
-// Enhanced Overview Page Component with actionable insights
-const OverviewPage = () => {
+// Enhanced Chart Insight Component
+const ChartInsight = ({ chartType, icon: Icon, insight }) => {
+  const [showExplanation, setShowExplanation] = useState(false);
+  const explanation = chartExplanations[chartType];
+
+  return (
+    <div className="chart-insight">
+      <Icon size={14} />
+      <span>{insight}</span>
+      {explanation && (
+        <>
+          <button 
+            className="insight-help-button"
+            onMouseEnter={() => setShowExplanation(true)}
+            onMouseLeave={() => setShowExplanation(false)}
+            onClick={() => setShowExplanation(!showExplanation)}
+          >
+            ?
+          </button>
+          
+          {showExplanation && (
+            <div className="insight-explanation">
+              <div className="explanation-section">
+                <h6>What's happening?</h6>
+                <p>{explanation.explanation}</p>
+              </div>
+              <div className="explanation-section">
+                <h6>What should I do?</h6>
+                <p className="action-text">{explanation.action}</p>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+};
+
+// Enhanced Status Indicator Component
+const StatusIndicator = ({ status, showHelp = true }) => {
+  const [showTooltip, setShowTooltip] = useState(false);
+  const explanation = statusExplanations[status];
+
+  const getUrgencyColor = (urgency) => {
+    switch(urgency) {
+      case 'CRITICAL': return '#ef4444';
+      case 'HIGH': return '#f59e0b';
+      case 'MEDIUM': return '#3b82f6';
+      case 'LOW': return '#10b981';
+      default: return '#6b7280';
+    }
+  };
+
+  return (
+    <div className="status-indicator-container">
+      <span className={`status-indicator ${status.toLowerCase().replace(/\s+/g, '-')}`}>
+        {status}
+      </span>
+      {showHelp && explanation && (
+        <>
+          <button 
+            className="status-help-button"
+            onMouseEnter={() => setShowTooltip(true)}
+            onMouseLeave={() => setShowTooltip(false)}
+            onClick={() => setShowTooltip(!showTooltip)}
+          >
+            ?
+          </button>
+          
+          {showTooltip && (
+            <div className="status-tooltip">
+              <div className="status-explanation">
+                <h6>What this means</h6>
+                <p>{explanation.meaning}</p>
+              </div>
+              <div className="status-urgency">
+                <h6>Priority Level</h6>
+                <span 
+                  className="urgency-badge"
+                  style={{ backgroundColor: getUrgencyColor(explanation.urgency) }}
+                >
+                  {explanation.urgency}
+                </span>
+              </div>
+              <div className="status-action">
+                <h6>Recommended Action</h6>
+                <p className="action-recommendation">{explanation.action}</p>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+};
+
+// Enhanced Overview Page Component
+const OverviewPage = ({ learningMode = false }) => {
   const [showModal, setShowModal] = useState(null);
-  const [retrainingStatus, setRetrainingStatus] = useState('idle'); // idle, starting, running
+  const [retrainingStatus, setRetrainingStatus] = useState('idle');
   const [scalingStatus, setScalingStatus] = useState('idle');
   
   const currentAccuracy = accuracyData[accuracyData.length - 1].y;
@@ -214,88 +551,138 @@ const OverviewPage = () => {
           <div className="chart-header">
             <h3>ACCURACY</h3>
             <div className="chart-actions">
-              <span className={`status-indicator ${currentAccuracy < 0.85 ? 'critical' : 'good'}`}>
-                {currentAccuracy < 0.85 ? 'Below Threshold' : 'Healthy'}
-              </span>
+              <StatusIndicator 
+                status={currentAccuracy < 0.85 ? 'Below Threshold' : 'Healthy'} 
+              />
             </div>
           </div>
           <ResponsiveContainer width="100%" height="80%">
             <LineChart data={accuracyData}>
-              <XAxis dataKey="x" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9CA3AF' }} />
-              <YAxis domain={[0.75, 1]} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9CA3AF' }} />
+              <XAxis 
+                dataKey="x" 
+                axisLine={false} 
+                tickLine={false} 
+                tick={{ fontSize: 12, fill: '#9CA3AF' }}
+                label={{ value: 'Time (minutes)', position: 'insideBottom', offset: -5, style: { textAnchor: 'middle', fontSize: 12, fill: '#9CA3AF' } }}
+              />
+              <YAxis 
+                domain={[0.75, 1]} 
+                axisLine={false} 
+                tickLine={false} 
+                tick={{ fontSize: 12, fill: '#9CA3AF' }}
+                label={{ value: 'Accuracy Score', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle', fontSize: 12, fill: '#9CA3AF' } }}
+              />
               <ReferenceLine y={0.85} stroke="#ef4444" strokeDasharray="3 3" />
               <Line type="monotone" dataKey="y" stroke="#8B5CF6" strokeWidth={3} dot={false} />
             </LineChart>
           </ResponsiveContainer>
-          <div className="chart-insight">
-            <AlertCircle size={14} />
-            <span>Accuracy dropped 8% in last hour. Check recent data quality.</span>
-          </div>
+          <ChartInsight 
+            chartType="ACCURACY" 
+            icon={AlertCircle} 
+            insight="Accuracy dropped 8% in last hour. Check recent data quality."
+          />
         </div>
 
         <div className="chart-container">
           <div className="chart-header">
             <h3>LATENCY</h3>
             <div className="chart-actions">
-              <span className={`status-indicator ${currentLatency > 60 ? 'warning' : 'good'}`}>
-                {currentLatency > 60 ? 'High Latency' : 'Normal'}
-              </span>
+              <StatusIndicator 
+                status={currentLatency > 60 ? 'High Latency' : 'Normal'} 
+              />
             </div>
           </div>
           <ResponsiveContainer width="100%" height="80%">
             <LineChart data={latencyData}>
-              <XAxis dataKey="x" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9CA3AF' }} />
-              <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9CA3AF' }} />
+              <XAxis 
+                dataKey="x" 
+                axisLine={false} 
+                tickLine={false} 
+                tick={{ fontSize: 12, fill: '#9CA3AF' }}
+                label={{ value: 'Time (hours)', position: 'insideBottom', offset: -5, style: { textAnchor: 'middle', fontSize: 12, fill: '#9CA3AF' } }}
+              />
+              <YAxis 
+                axisLine={false} 
+                tickLine={false} 
+                tick={{ fontSize: 12, fill: '#9CA3AF' }}
+                label={{ value: 'Latency (ms)', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle', fontSize: 12, fill: '#9CA3AF' } }}
+              />
               <ReferenceLine y={60} stroke="#f59e0b" strokeDasharray="3 3" />
               <Line type="monotone" dataKey="y" stroke="#8B5CF6" strokeWidth={3} dot={false} />
             </LineChart>
           </ResponsiveContainer>
-          <div className="chart-insight">
-            <Zap size={14} />
-            <span>Latency increased 15% in US-East region. Scale additional instances.</span>
-          </div>
+          <ChartInsight 
+            chartType="LATENCY" 
+            icon={Zap} 
+            insight="Latency increased 15% in US-East region. Scale additional instances."
+          />
         </div>
 
         <div className="chart-container">
           <div className="chart-header">
             <h3>CONFIDENCE</h3>
             <div className="chart-actions">
-              <span className="status-indicator good">Stable</span>
+              <StatusIndicator status="Stable" />
             </div>
           </div>
           <ResponsiveContainer width="100%" height="80%">
             <LineChart data={confidenceData}>
-              <XAxis dataKey="x" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9CA3AF' }} />
-              <YAxis domain={[0.6, 0.85]} axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9CA3AF' }} />
+              <XAxis 
+                dataKey="x" 
+                axisLine={false} 
+                tickLine={false} 
+                tick={{ fontSize: 12, fill: '#9CA3AF' }}
+                label={{ value: 'Time (minutes)', position: 'insideBottom', offset: -5, style: { textAnchor: 'middle', fontSize: 12, fill: '#9CA3AF' } }}
+              />
+              <YAxis 
+                domain={[0.6, 0.85]} 
+                axisLine={false} 
+                tickLine={false} 
+                tick={{ fontSize: 12, fill: '#9CA3AF' }}
+                label={{ value: 'Confidence Score', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle', fontSize: 12, fill: '#9CA3AF' } }}
+              />
               <Line type="monotone" dataKey="y" stroke="#8B5CF6" strokeWidth={3} dot={false} />
             </LineChart>
           </ResponsiveContainer>
-          <div className="chart-insight">
-            <CheckCircle size={14} />
-            <span>Confidence scores remain stable across all regions.</span>
-          </div>
+          <ChartInsight 
+            chartType="CONFIDENCE" 
+            icon={CheckCircle} 
+            insight="Confidence scores remain stable across all regions."
+          />
         </div>
 
         <div className="chart-container">
           <div className="chart-header">
             <h3>DRIFT SCORE</h3>
             <div className="chart-actions">
-              <span className="status-indicator critical">Critical</span>
+              <StatusIndicator status="Critical" />
             </div>
           </div>
           <ResponsiveContainer width="100%" height="80%">
             <LineChart data={driftData}>
-              <XAxis dataKey="x" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9CA3AF' }} />
-              <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9CA3AF' }} />
+              <XAxis 
+                dataKey="x" 
+                axisLine={false} 
+                tickLine={false} 
+                tick={{ fontSize: 12, fill: '#9CA3AF' }}
+                label={{ value: 'Time (days)', position: 'insideBottom', offset: -5, style: { textAnchor: 'middle', fontSize: 12, fill: '#9CA3AF' } }}
+              />
+              <YAxis 
+                axisLine={false} 
+                tickLine={false} 
+                tick={{ fontSize: 12, fill: '#9CA3AF' }}
+                label={{ value: 'Drift Score', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle', fontSize: 12, fill: '#9CA3AF' } }}
+              />
               <ReferenceLine y={0.5} stroke="#f59e0b" strokeDasharray="3 3" />
               <ReferenceLine y={0.8} stroke="#ef4444" strokeDasharray="3 3" />
               <Line type="monotone" dataKey="y" stroke="#8B5CF6" strokeWidth={3} dot={false} />
             </LineChart>
           </ResponsiveContainer>
-          <div className="chart-insight">
-            <Shield size={14} />
-            <span>Feature X showing 90% drift. Retrain model with recent data immediately.</span>
-          </div>
+          <ChartInsight 
+            chartType="DRIFT SCORE" 
+            icon={Shield} 
+            insight="Feature X showing 90% drift. Retrain model with recent data immediately."
+          />
         </div>
       </div>
 
@@ -504,14 +891,11 @@ const AlertsPage = () => {
   );
 };
 
-// Enhanced Training Page Component (ONLY THIS IS REPLACED)
+// Enhanced Training Page Component
 const TrainingPage = () => {
-  const [selectedPhase, setSelectedPhase] = useState('combined');
   const currentData = trainingData[trainingData.length - 1];
   const totalIterationTime = currentData.forwardTime + currentData.backwardTime;
   const batchSize = 64;
-  const forwardSamplesPerSecond = Math.round((batchSize * 1000) / currentData.forwardTime);
-  const backwardSamplesPerSecond = Math.round((batchSize * 1000) / currentData.backwardTime);
   const effectiveSamplesPerSecond = Math.round((batchSize * 1000) / totalIterationTime);
   const peakMemory = 2.1;
 
@@ -533,163 +917,6 @@ const TrainingPage = () => {
           </div>
           <button className="banner-button">Monitor Live</button>
         </div>
-      </div>
-
-      {/* Enhanced Performance Grid */}
-      <div className="enhanced-performance-grid">
-        <div className="performance-header">
-          <h3>Training Performance Breakdown</h3>
-          <div className="phase-selector">
-            {['combined', 'forward', 'backward'].map(phase => (
-              <button 
-                key={phase}
-                className={`phase-btn ${selectedPhase === phase ? 'active' : ''}`}
-                onClick={() => setSelectedPhase(phase)}
-              >
-                {phase === 'combined' ? 'Overview' : phase === 'forward' ? 'Forward Pass' : 'Backward Pass'}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {selectedPhase === 'combined' && (
-          <div className="performance-overview">
-            {/* Performance Summary Stats */}
-            <div className="performance-summary">
-              <div className="summary-stat">
-                <span className="stat-label">Total Time</span>
-                <span className="stat-value">{totalIterationTime}ms</span>
-                <span className="stat-detail">per iteration</span>
-              </div>
-              <div className="summary-stat">
-                <span className="stat-label">Effective Throughput</span>
-                <span className="stat-value">{effectiveSamplesPerSecond.toLocaleString()}</span>
-                <span className="stat-detail">samples/sec</span>
-              </div>
-              <div className="summary-stat">
-                <span className="stat-label">Peak Memory</span>
-                <span className="stat-value">{peakMemory}GB</span>
-                <span className="stat-detail">of 12.8GB</span>
-              </div>
-              <div className="summary-stat">
-                <span className="stat-label">Avg GPU Usage</span>
-                <span className="stat-value">90%</span>
-                <span className="stat-detail">utilization</span>
-              </div>
-            </div>
-            
-            {/* Phase Comparison */}
-            <div className="phase-comparison">
-              <div className="phase-card forward">
-                <div className="phase-header">
-                  <h4>🟢 Forward Pass</h4>
-                  <span className="phase-time">{currentData.forwardTime}ms</span>
-                </div>
-                <div className="phase-metrics">
-                  <div className="phase-metric">
-                    <span>Throughput</span>
-                    <span>{forwardSamplesPerSecond.toLocaleString()}/s</span>
-                  </div>
-                  <div className="phase-metric">
-                    <span>Memory</span>
-                    <span>1.8GB</span>
-                  </div>
-                  <div className="phase-metric">
-                    <span>GPU</span>
-                    <span>92%</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="phase-card backward">
-                <div className="phase-header">
-                  <h4>🔴 Backward Pass</h4>
-                  <span className="phase-time">{currentData.backwardTime}ms</span>
-                </div>
-                <div className="phase-metrics">
-                  <div className="phase-metric">
-                    <span>Throughput</span>
-                    <span>{backwardSamplesPerSecond.toLocaleString()}/s</span>
-                  </div>
-                  <div className="phase-metric">
-                    <span>Memory</span>
-                    <span>2.1GB</span>
-                  </div>
-                  <div className="phase-metric">
-                    <span>GPU</span>
-                    <span>88%</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Performance Insight */}
-            <div className="performance-insight">
-              <div className="insight-icon">⚖️</div>
-              <div className="insight-content">
-                <h4>Well Optimized</h4>
-                <p>Current settings are near optimal for this model architecture.</p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {(selectedPhase === 'forward' || selectedPhase === 'backward') && (
-          <div className={`phase-detail ${selectedPhase}`}>
-            <div className="detail-header">
-              <h4>{selectedPhase === 'forward' ? '🟢 Forward Pass Deep Dive' : '🔴 Backward Pass Deep Dive'}</h4>
-              <div className="detail-status">
-                <span className="status-badge good">Optimized</span>
-              </div>
-            </div>
-            
-            <div className="detail-grid">
-              <div className="detail-card">
-                <h5>Performance</h5>
-                <div className="detail-metrics">
-                  <div className="detail-metric">
-                    <span>Time per iteration</span>
-                    <span className="metric-highlight">
-                      {selectedPhase === 'forward' ? currentData.forwardTime : currentData.backwardTime}ms
-                    </span>
-                  </div>
-                  <div className="detail-metric">
-                    <span>Samples processed</span>
-                    <span>
-                      {selectedPhase === 'forward' ? forwardSamplesPerSecond.toLocaleString() : backwardSamplesPerSecond.toLocaleString()}/sec
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="detail-card">
-                <h5>Resource Usage</h5>
-                <div className="detail-metrics">
-                  <div className="detail-metric">
-                    <span>Memory consumption</span>
-                    <span className="metric-highlight">{selectedPhase === 'forward' ? '1.8' : '2.1'}GB</span>
-                  </div>
-                  <div className="detail-metric">
-                    <span>GPU utilization</span>
-                    <span>{selectedPhase === 'forward' ? '92' : '88'}%</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="optimization-suggestions">
-              <h5>Optimization Opportunities</h5>
-              <div className="suggestions-list">
-                <div className="suggestion-item good">
-                  <span>✅ {selectedPhase} pass is well optimized</span>
-                </div>
-                <div className="suggestion-item info">
-                  <span>💡 Performance is within optimal range</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Key Training Metrics */}
@@ -733,13 +960,24 @@ const TrainingPage = () => {
           <div className="chart-header">
             <h3>TRAINING & VALIDATION CURVES</h3>
             <div className="chart-actions">
-              <span className="status-indicator good">Converging Well</span>
+              <StatusIndicator status="Converging Well" />
             </div>
           </div>
           <ResponsiveContainer width="100%" height="80%">
             <LineChart data={trainingData}>
-              <XAxis dataKey="step" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9CA3AF' }} />
-              <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9CA3AF' }} />
+              <XAxis 
+                dataKey="step" 
+                axisLine={false} 
+                tickLine={false} 
+                tick={{ fontSize: 12, fill: '#9CA3AF' }}
+                label={{ value: 'Training Steps', position: 'insideBottom', offset: -5, style: { textAnchor: 'middle', fontSize: 12, fill: '#9CA3AF' } }}
+              />
+              <YAxis 
+                axisLine={false} 
+                tickLine={false} 
+                tick={{ fontSize: 12, fill: '#9CA3AF' }}
+                label={{ value: 'Accuracy / Loss', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle', fontSize: 12, fill: '#9CA3AF' } }}
+              />
               <Line type="monotone" dataKey="accuracy" stroke="#10b981" strokeWidth={3} dot={false} name="Train Accuracy" />
               <Line type="monotone" dataKey="loss" stroke="#ef4444" strokeWidth={3} dot={false} name="Train Loss" />
             </LineChart>
@@ -754,13 +992,24 @@ const TrainingPage = () => {
           <div className="chart-header">
             <h3>FORWARD vs BACKWARD PERFORMANCE</h3>
             <div className="chart-actions">
-              <span className="status-indicator good">Optimized</span>
+              <StatusIndicator status="Optimized" />
             </div>
           </div>
           <ResponsiveContainer width="100%" height="80%">
             <LineChart data={trainingData}>
-              <XAxis dataKey="step" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9CA3AF' }} />
-              <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9CA3AF' }} />
+              <XAxis 
+                dataKey="step" 
+                axisLine={false} 
+                tickLine={false} 
+                tick={{ fontSize: 12, fill: '#9CA3AF' }}
+                label={{ value: 'Training Steps', position: 'insideBottom', offset: -5, style: { textAnchor: 'middle', fontSize: 12, fill: '#9CA3AF' } }}
+              />
+              <YAxis 
+                axisLine={false} 
+                tickLine={false} 
+                tick={{ fontSize: 12, fill: '#9CA3AF' }}
+                label={{ value: 'Time (ms)', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle', fontSize: 12, fill: '#9CA3AF' } }}
+              />
               <Line type="monotone" dataKey="forwardTime" stroke="#10b981" strokeWidth={3} dot={false} name="Forward Time" />
               <Line type="monotone" dataKey="backwardTime" stroke="#ef4444" strokeWidth={3} dot={false} name="Backward Time" />
             </LineChart>
@@ -771,141 +1020,20 @@ const TrainingPage = () => {
           </div>
         </div>
       </div>
-
-      {/* Training Recommendations */}
-      <div className="training-recommendations">
-        <h3>Training Optimizations & Insights</h3>
-        <div className="recommendations-grid">
-          <div className="recommendation-card info">
-            <div className="recommendation-icon">
-              <TrendingUp size={20} />
-            </div>
-            <div className="recommendation-content">
-              <h4>Performance Excellent</h4>
-              <p>Current settings are near optimal. Training is proceeding efficiently with balanced resource usage.</p>
-              <button className="recommendation-action">Schedule Checkpoint</button>
-            </div>
-          </div>
-          
-          <div className="recommendation-card info">
-            <div className="recommendation-icon">
-              <Clock size={20} />
-            </div>
-            <div className="recommendation-content">
-              <h4>Memory Efficiency</h4>
-              <p>Peak memory usage at {peakMemory}GB out of 12.8GB available. Excellent headroom for larger batches.</p>
-              <button className="recommendation-action">Monitor Efficiency</button>
-            </div>
-          </div>
-
-          <div className="recommendation-card info">
-            <div className="recommendation-icon">
-              <Activity size={20} />
-            </div>
-            <div className="recommendation-content">
-              <h4>GPU Utilization</h4>
-              <p>Forward: 92%, Backward: 88%. Excellent resource utilization across training phases.</p>
-              <button className="recommendation-action">Maintain Settings</button>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   );
 };
 
-// Enhanced Spatial Page Component with 3D Globe and Deployment Monitoring
+// Enhanced Spatial Page Component
 const SpatialPage = () => {
   const [selectedDeployment, setSelectedDeployment] = useState(null);
-  const [globeRotation, setGlobeRotation] = useState(true);
-  const [globeView, setGlobeView] = useState('3d'); // '3d' or 'flat'
-  const globeRef = useRef();
+  const [isDarkMode, setIsDarkMode] = useState(true);
 
-  useEffect(() => {
-    if (!globeRef.current || globeView === 'flat') return;
-
-    // Initialize Three.js scene for globe
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(75, globeRef.current.offsetWidth / globeRef.current.offsetHeight, 0.1, 1000);
-    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-    
-    renderer.setSize(globeRef.current.offsetWidth, globeRef.current.offsetHeight);
-    renderer.setClearColor(0x000000, 0);
-    globeRef.current.appendChild(renderer.domElement);
-
-    // Create enhanced globe geometry with better wireframe
-    const geometry = new THREE.SphereGeometry(2, 64, 32);
-    const material = new THREE.MeshBasicMaterial({
-      color: 0x2a2a2a,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.4
-    });
-    const globe = new THREE.Mesh(geometry, material);
-    scene.add(globe);
-
-    // Add deployment points with enhanced visibility
-    deploymentData.forEach(deployment => {
-      const phi = (90 - deployment.lat) * (Math.PI / 180);
-      const theta = (deployment.lng + 180) * (Math.PI / 180);
-      
-      const x = -(2.1 * Math.sin(phi) * Math.cos(theta));
-      const z = (2.1 * Math.sin(phi) * Math.sin(theta));
-      const y = (2.1 * Math.cos(phi));
-
-      // Main deployment point
-      const pointGeometry = new THREE.SphereGeometry(0.08, 16, 16);
-      let pointColor = 0x10b981; // green for healthy
-      if (deployment.status === 'warning') pointColor = 0xf59e0b; // yellow for warning
-      if (deployment.status === 'error') pointColor = 0xef4444; // red for error
-
-      const pointMaterial = new THREE.MeshBasicMaterial({ 
-        color: pointColor,
-        transparent: true,
-        opacity: 0.9
-      });
-      const point = new THREE.Mesh(pointGeometry, pointMaterial);
-      point.position.set(x, y, z);
-      point.userData = deployment;
-      scene.add(point);
-
-      // Add glowing effect for better visibility
-      const glowGeometry = new THREE.SphereGeometry(0.12, 16, 16);
-      const glowMaterial = new THREE.MeshBasicMaterial({
-        color: pointColor,
-        transparent: true,
-        opacity: 0.3
-      });
-      const glow = new THREE.Mesh(glowGeometry, glowMaterial);
-      glow.position.set(x, y, z);
-      scene.add(glow);
-    });
-
-    camera.position.z = 5;
-    camera.position.y = 1;
-
-    let animationId;
-    // Animation loop
-    function animate() {
-      animationId = requestAnimationFrame(animate);
-      if (globeRotation) {
-        globe.rotation.y += 0.003;
-      }
-      renderer.render(scene, camera);
-    }
-    animate();
-
-    // Cleanup
-    return () => {
-      if (animationId) {
-        cancelAnimationFrame(animationId);
-      }
-      if (globeRef.current && renderer.domElement) {
-        globeRef.current.removeChild(renderer.domElement);
-      }
-      renderer.dispose();
-    };
-  }, [globeRotation, globeView]);
+  // Get theme from parent context or prop
+  React.useEffect(() => {
+    const appContainer = document.querySelector('.app-container');
+    setIsDarkMode(!appContainer?.classList.contains('light'));
+  }, []);
 
   const getStatusColor = (status) => {
     switch(status) {
@@ -925,6 +1053,203 @@ const SpatialPage = () => {
     }
   };
 
+  const RotatingGlobe = () => {
+    const [rotation, setRotation] = useState(0);
+
+    React.useEffect(() => {
+      const interval = setInterval(() => {
+        setRotation(prev => (prev + 0.5) % 360);
+      }, 50);
+      return () => clearInterval(interval);
+    }, []);
+
+    const globeSize = 300;
+    const radius = globeSize / 2 - 20;
+    const centerX = globeSize / 2;
+    const centerY = globeSize / 2;
+
+    // Convert lat/lng to 3D coordinates and project to 2D
+    const projectPoint = (lat, lng) => {
+      const adjustedLng = lng + rotation;
+      const phi = (90 - lat) * (Math.PI / 180);
+      const theta = (adjustedLng) * (Math.PI / 180);
+      
+      const x = radius * Math.sin(phi) * Math.cos(theta);
+      const y = radius * Math.cos(phi);
+      const z = radius * Math.sin(phi) * Math.sin(theta);
+      
+      // Simple orthographic projection
+      const projectedX = centerX + x * 0.8;
+      const projectedY = centerY - y * 0.8;
+      const visible = z > -radius * 0.3; // Points on the front hemisphere
+      
+      return { x: projectedX, y: projectedY, visible, z };
+    };
+
+    return (
+      <div className="rotating-globe-container">
+        <svg width={globeSize} height={globeSize} className="globe-svg">
+          {/* Globe outline */}
+          <circle
+            cx={centerX}
+            cy={centerY}
+            r={radius}
+            fill={isDarkMode ? 'url(#globeGradientDark)' : 'url(#globeGradientLight)'}
+            stroke={isDarkMode ? '#444' : '#cbd5e1'}
+            strokeWidth="1"
+          />
+          
+          {/* Globe gradients */}
+          <defs>
+            <radialGradient id="globeGradientDark" cx="0.3" cy="0.3">
+              <stop offset="0%" stopColor="#2a2a2a" />
+              <stop offset="70%" stopColor="#1a1a1a" />
+              <stop offset="100%" stopColor="#0a0a0a" />
+            </radialGradient>
+            <radialGradient id="globeGradientLight" cx="0.3" cy="0.3">
+              <stop offset="0%" stopColor="#f1f5f9" />
+              <stop offset="70%" stopColor="#e2e8f0" />
+              <stop offset="100%" stopColor="#cbd5e1" />
+            </radialGradient>
+          </defs>
+          
+          {/* Grid lines for latitude */}
+          {[-60, -30, 0, 30, 60].map(lat => {
+            const points = [];
+            for (let lng = -180; lng <= 180; lng += 10) {
+              const point = projectPoint(lat, lng);
+              if (point.visible) {
+                points.push(`${point.x},${point.y}`);
+              }
+            }
+            return (
+              <polyline
+                key={`lat-${lat}`}
+                points={points.join(' ')}
+                fill="none"
+                stroke={isDarkMode ? '#333' : '#94a3b8'}
+                strokeWidth="0.5"
+                opacity="0.3"
+              />
+            );
+          })}
+          
+          {/* Grid lines for longitude */}
+          {[-120, -60, 0, 60, 120].map(baseLng => {
+            const points = [];
+            for (let lat = -90; lat <= 90; lat += 5) {
+              const point = projectPoint(lat, baseLng);
+              if (point.visible) {
+                points.push(`${point.x},${point.y}`);
+              }
+            }
+            return (
+              <polyline
+                key={`lng-${baseLng}`}
+                points={points.join(' ')}
+                fill="none"
+                stroke={isDarkMode ? '#333' : '#94a3b8'}
+                strokeWidth="0.5"
+                opacity="0.3"
+              />
+            );
+          })}
+          
+          {/* Deployment points */}
+          {deploymentData.map((deployment, index) => {
+            const point = projectPoint(deployment.lat, deployment.lng);
+            if (!point.visible) return null;
+            
+            const size = 8 + (point.z + radius) / radius * 4; // Size based on depth
+            const opacity = 0.7 + (point.z + radius) / (radius * 2) * 0.3;
+            
+            // Smart label positioning to avoid collisions
+            const getLabelPosition = (point, index, size) => {
+              const baseOffset = size + 12;
+              const positions = [
+                { x: point.x, y: point.y - baseOffset, anchor: 'middle' }, // top
+                { x: point.x + baseOffset, y: point.y - 4, anchor: 'start' }, // right
+                { x: point.x, y: point.y + baseOffset + 8, anchor: 'middle' }, // bottom
+                { x: point.x - baseOffset, y: point.y - 4, anchor: 'end' }, // left
+                { x: point.x + baseOffset * 0.7, y: point.y - baseOffset * 0.7, anchor: 'start' }, // top-right
+                { x: point.x - baseOffset * 0.7, y: point.y - baseOffset * 0.7, anchor: 'end' }, // top-left
+              ];
+              
+              // Use different positions for different deployments to spread them out
+              const positionIndex = index % positions.length;
+              return positions[positionIndex];
+            };
+            
+            const labelPos = getLabelPosition(point, index, size);
+            
+            return (
+              <g key={deployment.id}>
+                <circle
+                  cx={point.x}
+                  cy={point.y}
+                  r={size}
+                  fill={getStatusColor(deployment.status)}
+                  opacity={opacity}
+                  stroke="#fff"
+                  strokeWidth="1"
+                  className="deployment-circle"
+                  onClick={() => setSelectedDeployment(deployment)}
+                  style={{ cursor: 'pointer' }}
+                />
+                
+                {/* Connection line from point to label */}
+                <line
+                  x1={point.x}
+                  y1={point.y}
+                  x2={labelPos.x}
+                  y2={labelPos.y - 4}
+                  stroke={isDarkMode ? 'rgba(255,255,255,0.3)' : 'rgba(30,41,59,0.3)'}
+                  strokeWidth="1"
+                  opacity={opacity * 0.6}
+                  className="label-connector"
+                />
+                
+                {/* Label background for better readability */}
+                <rect
+                  x={labelPos.anchor === 'middle' ? labelPos.x - 25 : 
+                     labelPos.anchor === 'start' ? labelPos.x - 2 : labelPos.x - 48}
+                  y={labelPos.y - 12}
+                  width="50"
+                  height="16"
+                  fill={isDarkMode ? 'rgba(26,26,26,0.9)' : 'rgba(248,250,252,0.9)'}
+                  stroke={isDarkMode ? 'rgba(255,255,255,0.2)' : 'rgba(30,41,59,0.2)'}
+                  strokeWidth="1"
+                  rx="3"
+                  opacity={opacity * 0.9}
+                  className="label-background"
+                />
+                
+                <text
+                  x={labelPos.x}
+                  y={labelPos.y}
+                  textAnchor={labelPos.anchor}
+                  fill={isDarkMode ? '#fff' : '#1e293b'}
+                  fontSize="9"
+                  fontWeight="600"
+                  opacity={opacity}
+                  className="deployment-label"
+                >
+                  {deployment.name}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+        
+        <div className="globe-controls">
+          <div className="rotation-indicator">
+            <div className="rotation-text">🌍 Auto-rotating</div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   const FlatMapView = () => (
     <div className="flat-map-container">
       <div className="world-map">
@@ -934,12 +1259,9 @@ const SpatialPage = () => {
                 stroke="#444" strokeWidth="2" fill="none" opacity="0.3"/>
           <path d="M100,250 L200,240 L300,250 L400,260 L500,250 L600,240 L700,250 L800,260 L900,250" 
                 stroke="#444" strokeWidth="2" fill="none" opacity="0.3"/>
-          <path d="M200,300 L300,290 L400,300 L500,310 L600,300 L700,290 L800,300" 
-                stroke="#444" strokeWidth="2" fill="none" opacity="0.3"/>
           
           {/* Deployment points on flat map */}
           {deploymentData.map(deployment => {
-            // Convert lat/lng to SVG coordinates (simplified projection)
             const x = ((deployment.lng + 180) / 360) * 1000;
             const y = ((90 - deployment.lat) / 180) * 500;
             
@@ -956,14 +1278,6 @@ const SpatialPage = () => {
                   className="deployment-circle"
                   onClick={() => setSelectedDeployment(deployment)}
                 />
-                <circle
-                  cx={x}
-                  cy={y}
-                  r="20"
-                  fill={getStatusColor(deployment.status)}
-                  opacity="0.2"
-                  className="deployment-glow"
-                />
                 <text
                   x={x}
                   y={y - 25}
@@ -974,16 +1288,6 @@ const SpatialPage = () => {
                   className="deployment-label"
                 >
                   {deployment.name}
-                </text>
-                <text
-                  x={x}
-                  y={y + 35}
-                  textAnchor="middle"
-                  fill="#9ca3af"
-                  fontSize="10"
-                  className="deployment-metric"
-                >
-                  {deployment.latency}ms
                 </text>
               </g>
             );
@@ -996,7 +1300,7 @@ const SpatialPage = () => {
   return (
     <div className="page-content">
       <div className="page-header">
-        <h2>3D Spatial View</h2>
+        <h2>Global Deployment View</h2>
         <p>Interactive visualization of model deployments worldwide</p>
       </div>
 
@@ -1029,35 +1333,9 @@ const SpatialPage = () => {
         <div className="globe-container">
           <div className="globe-header">
             <h3>Global Deployment Map</h3>
-            <div className="globe-controls">
-              <button 
-                className={`control-btn ${globeView === '3d' ? 'active' : ''}`}
-                onClick={() => setGlobeView('3d')}
-              >
-                3D Globe
-              </button>
-              <button 
-                className={`control-btn ${globeView === 'flat' ? 'active' : ''}`}
-                onClick={() => setGlobeView('flat')}
-              >
-                Flat Map
-              </button>
-              {globeView === '3d' && (
-                <button 
-                  className={`control-btn ${globeRotation ? 'active' : ''}`}
-                  onClick={() => setGlobeRotation(!globeRotation)}
-                >
-                  {globeRotation ? 'Pause' : 'Rotate'}
-                </button>
-              )}
-            </div>
           </div>
           
-          {globeView === '3d' ? (
-            <div ref={globeRef} className="globe-canvas"></div>
-          ) : (
-            <FlatMapView />
-          )}
+          <RotatingGlobe />
           
           <div className="globe-legend">
             <div className="legend-item">
@@ -1131,8 +1409,14 @@ const SpatialPage = () => {
             <h4>Global Load Distribution</h4>
             <ResponsiveContainer width="100%" height={200}>
               <BarChart data={deploymentData}>
-                <XAxis dataKey="name" tick={{ fontSize: 10 }} />
-                <YAxis />
+                <XAxis 
+                  dataKey="name" 
+                  tick={{ fontSize: 10 }}
+                  label={{ value: 'Deployment Region', position: 'insideBottom', offset: -5, style: { textAnchor: 'middle', fontSize: 10, fill: '#9CA3AF' } }}
+                />
+                <YAxis 
+                  label={{ value: 'Throughput (req/s)', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle', fontSize: 10, fill: '#9CA3AF' } }}
+                />
                 <Bar dataKey="throughput" fill="#8b5cf6" />
               </BarChart>
             </ResponsiveContainer>
@@ -1142,8 +1426,14 @@ const SpatialPage = () => {
             <h4>Regional Latency</h4>
             <ResponsiveContainer width="100%" height={200}>
               <AreaChart data={deploymentData}>
-                <XAxis dataKey="name" tick={{ fontSize: 10 }} />
-                <YAxis />
+                <XAxis 
+                  dataKey="name" 
+                  tick={{ fontSize: 10 }}
+                  label={{ value: 'Deployment Region', position: 'insideBottom', offset: -5, style: { textAnchor: 'middle', fontSize: 10, fill: '#9CA3AF' } }}
+                />
+                <YAxis 
+                  label={{ value: 'Latency (ms)', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle', fontSize: 10, fill: '#9CA3AF' } }}
+                />
                 <Area type="monotone" dataKey="latency" fill="#06b6d4" stroke="#06b6d4" />
               </AreaChart>
             </ResponsiveContainer>
@@ -1154,10 +1444,9 @@ const SpatialPage = () => {
   );
 };
 
-// Enhanced Drift Page Component with Feature Analysis
+// Enhanced Drift Page Component
 const DriftPage = () => {
   const [selectedFeature, setSelectedFeature] = useState('feature_x');
-  const [timeRange, setTimeRange] = useState('7d');
 
   const featureList = [
     { id: 'feature_x', name: 'Feature X', type: 'Numerical', drift: 0.89, status: 'critical' },
@@ -1168,20 +1457,11 @@ const DriftPage = () => {
     { id: 'feature_c', name: 'Feature C', type: 'Categorical', drift: 0.78, status: 'warning' }
   ];
 
-  const distributionData = selectedFeature === 'feature_x' ? [
+  const distributionData = [
     { bin: '0-10', training: 120, production: 45, drift: 0.8 },
     { bin: '10-20', training: 200, production: 180, drift: 0.1 },
     { bin: '20-30', training: 350, production: 380, drift: 0.08 },
-    { bin: '30-40', training: 280, production: 420, drift: 0.5 },
-    { bin: '40-50', training: 150, production: 220, drift: 0.47 },
-    { bin: '50-60', training: 80, production: 180, drift: 1.25 },
-    { bin: '60-70', training: 45, production: 120, drift: 1.67 },
-    { bin: '70-80', training: 25, production: 95, drift: 2.8 }
-  ] : [
-    { bin: 'A', training: 400, production: 350, drift: 0.12 },
-    { bin: 'B', training: 300, production: 280, drift: 0.07 },
-    { bin: 'C', training: 200, production: 450, drift: 1.25 },
-    { bin: 'D', training: 100, production: 120, drift: 0.2 }
+    { bin: '30-40', training: 280, production: 420, drift: 0.5 }
   ];
 
   const getFeatureStatusColor = (status) => {
@@ -1201,20 +1481,6 @@ const DriftPage = () => {
         <h2>Data Drift Analysis</h2>
         <p>Monitor data distribution changes and feature drift over time</p>
       </div>
-
-      {/* Drift Alert Banner */}
-      {selectedFeatureData?.status === 'critical' && (
-        <div className="drift-alert-banner">
-          <div className="alert-content">
-            <AlertTriangle size={20} />
-            <div className="alert-text">
-              <strong>Critical Drift Detected:</strong> {selectedFeatureData.name} showing {(selectedFeatureData.drift * 100).toFixed(0)}% drift. 
-              Immediate model retraining recommended.
-            </div>
-            <button className="alert-action">Trigger Retraining</button>
-          </div>
-        </div>
-      )}
 
       {/* Drift Summary Cards */}
       <div className="drift-summary">
@@ -1256,17 +1522,6 @@ const DriftPage = () => {
         <div className="features-panel">
           <div className="panel-header">
             <h3>Features</h3>
-            <div className="time-selector">
-              <select 
-                value={timeRange} 
-                onChange={(e) => setTimeRange(e.target.value)}
-                className="time-select"
-              >
-                <option value="1d">Last 24h</option>
-                <option value="7d">Last 7 days</option>
-                <option value="30d">Last 30 days</option>
-              </select>
-            </div>
           </div>
           
           <div className="features-list">
@@ -1313,97 +1568,60 @@ const DriftPage = () => {
         <div className="analysis-panel">
           <div className="analysis-header">
             <h3>{selectedFeatureData?.name} Analysis</h3>
-            <div className="analysis-actions">
-              <button className="action-btn">Export Report</button>
-              <button className="action-btn primary">Schedule Retrain</button>
-            </div>
           </div>
 
           {/* Distribution Comparison */}
           <div className="chart-container large">
             <div className="chart-header">
               <h4>Distribution Comparison: Training vs Production</h4>
-              <div className="chart-legend">
-                <div className="legend-item">
-                  <div className="legend-color" style={{ backgroundColor: '#8b5cf6' }}></div>
-                  <span>Training Data</span>
-                </div>
-                <div className="legend-item">
-                  <div className="legend-color" style={{ backgroundColor: '#06b6d4' }}></div>
-                  <span>Production Data</span>
-                </div>
-              </div>
             </div>
-            <ResponsiveContainer width="100%" height={300}>
+            <ResponsiveContainer width="100%" height="80%">
               <BarChart data={distributionData}>
-                <XAxis dataKey="bin" />
-                <YAxis />
+                <XAxis 
+                  dataKey="bin" 
+                  label={{ value: 'Value Range', position: 'insideBottom', offset: -5, style: { textAnchor: 'middle', fontSize: 12, fill: '#9CA3AF' } }}
+                />
+                <YAxis 
+                  label={{ value: 'Frequency', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle', fontSize: 12, fill: '#9CA3AF' } }}
+                />
                 <Bar dataKey="training" fill="#8b5cf6" name="Training" />
                 <Bar dataKey="production" fill="#06b6d4" name="Production" />
               </BarChart>
             </ResponsiveContainer>
-          </div>
-
-          {/* Statistical Summary */}
-          <div className="stats-grid">
-            <div className="stat-card">
-              <h5>KL Divergence</h5>
-              <div className="stat-value critical">0.89</div>
-              <div className="stat-description">Very High Drift</div>
-            </div>
-            <div className="stat-card">
-              <h5>Population Stability Index</h5>
-              <div className="stat-value warning">0.67</div>
-              <div className="stat-description">Significant Change</div>
-            </div>
-            <div className="stat-card">
-              <h5>Jensen-Shannon Distance</h5>
-              <div className="stat-value critical">0.72</div>
-              <div className="stat-description">High Divergence</div>
-            </div>
-            <div className="stat-card">
-              <h5>Wasserstein Distance</h5>
-              <div className="stat-value warning">1.34</div>
-              <div className="stat-description">Elevated</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Recommendations */}
-      <div className="drift-recommendations">
-        <h2>Drift Mitigation Recommendations</h2>
-        <div className="recommendations-grid">
-          <div className="recommendation-card urgent">
-            <div className="recommendation-icon">
-              <AlertTriangle size={20} />
-            </div>
-            <div className="recommendation-content">
-              <h4>Immediate Retraining Required</h4>
-              <p>Feature X shows critical drift (89%). Model performance likely degraded. Start retraining with last 30 days of data.</p>
-              <button className="recommendation-action">Start Retraining</button>
+            <div className="chart-insight">
+              <AlertCircle size={14} />
+              <span>Significant distribution shift detected in {selectedFeatureData?.name}. Production data shows different patterns than training.</span>
             </div>
           </div>
           
-          <div className="recommendation-card warning">
-            <div className="recommendation-icon">
-              <Eye size={20} />
+          {/* Drift Over Time */}
+          <div className="chart-container">
+            <div className="chart-header">
+              <h4>{selectedFeatureData?.name} Drift Over Time</h4>
             </div>
-            <div className="recommendation-content">
-              <h4>Enhanced Monitoring</h4>
-              <p>Set up automated alerts for Feature Z and Feature A. Consider reducing drift detection threshold.</p>
-              <button className="recommendation-action">Configure Alerts</button>
-            </div>
-          </div>
-          
-          <div className="recommendation-card info">
-            <div className="recommendation-icon">
-              <Shield size={20} />
-            </div>
-            <div className="recommendation-content">
-              <h4>Data Quality Check</h4>
-              <p>Investigate data source changes in the last 3 days. Validate feature engineering pipeline.</p>
-              <button className="recommendation-action">Run Validation</button>
+            <ResponsiveContainer width="100%" height="80%">
+              <LineChart data={driftData}>
+                <XAxis 
+                  dataKey="x" 
+                  axisLine={false} 
+                  tickLine={false} 
+                  tick={{ fontSize: 12, fill: '#9CA3AF' }}
+                  label={{ value: 'Time (days)', position: 'insideBottom', offset: -5, style: { textAnchor: 'middle', fontSize: 12, fill: '#9CA3AF' } }}
+                />
+                <YAxis 
+                  axisLine={false} 
+                  tickLine={false} 
+                  tick={{ fontSize: 12, fill: '#9CA3AF' }}
+                  label={{ value: 'Drift Score', angle: -90, position: 'insideLeft', style: { textAnchor: 'middle', fontSize: 12, fill: '#9CA3AF' } }}
+                />
+                <ReferenceLine y={0.5} stroke="#f59e0b" strokeDasharray="3 3" />
+                <ReferenceLine y={0.8} stroke="#ef4444" strokeDasharray="3 3" />
+                <Line type="monotone" dataKey="y" stroke="#8B5CF6" strokeWidth={3} dot={false} />
+              </LineChart>
+            </ResponsiveContainer>
+            <div className="chart-insight">
+              <Shield size={14} />
+              <span>Drift has been steadily increasing over the past week, crossing critical threshold.</span>
             </div>
           </div>
         </div>
@@ -1412,16 +1630,15 @@ const DriftPage = () => {
   );
 };
 
-// Enhanced Logs Page Component with Advanced Filtering and Real-time Monitoring
+// Enhanced Logs Page Component
 const LogsPage = () => {
   const [selectedLevel, setSelectedLevel] = useState('all');
   const [selectedSource, setSelectedSource] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [selectedLog, setSelectedLog] = useState(null);
-  const [timeRange, setTimeRange] = useState('1h');
 
-  const logSources = ['all', 'model_server', 'inference_engine', 'data_pipeline', 'monitoring', 'auth_service', 'load_balancer'];
+  const logSources = ['all', 'model_server', 'inference_engine', 'data_pipeline', 'monitoring'];
   const logLevels = ['all', 'error', 'warning', 'info', 'debug'];
 
   const logEntries = [
@@ -1434,10 +1651,7 @@ const LogsPage = () => {
       details: {
         request_id: 'req_789abc',
         model_version: 'v2.1.3',
-        gpu_memory: '11.2GB/12GB',
-        error_code: 'CUDA_OUT_OF_MEMORY',
-        stack_trace: 'RuntimeError: CUDA out of memory. Tried to allocate 2.00 GiB...',
-        user_id: 'user_12345'
+        gpu_memory: '11.2GB/12GB'
       },
       tags: ['gpu', 'memory', 'inference']
     },
@@ -1450,26 +1664,9 @@ const LogsPage = () => {
       details: {
         batch_id: 'batch_456def',
         missing_percentage: 15.3,
-        affected_features: ['feature_x', 'feature_y'],
-        record_count: 10000,
-        data_source: 'prod_database'
+        affected_features: ['feature_x', 'feature_y']
       },
       tags: ['data_quality', 'features', 'validation']
-    },
-    {
-      id: 3,
-      timestamp: '2024-12-19 14:31:42.891',
-      level: 'info',
-      source: 'inference_engine',
-      message: 'Successful batch prediction completed for 5000 samples',
-      details: {
-        batch_id: 'batch_123ghi',
-        sample_count: 5000,
-        avg_latency: '45ms',
-        accuracy_score: 0.94,
-        model_version: 'v2.1.3'
-      },
-      tags: ['batch', 'prediction', 'success']
     }
   ];
 
@@ -1483,31 +1680,13 @@ const LogsPage = () => {
     return matchesLevel && matchesSource && matchesSearch;
   });
 
-  const getLevelColor = (level) => {
-    switch(level) {
-      case 'error': return '#ef4444';
-      case 'warning': return '#f59e0b';
-      case 'info': return '#3b82f6';
-      case 'debug': return '#9ca3af';
-      default: return '#6b7280';
-    }
-  };
-
   const getLevelIcon = (level) => {
     switch(level) {
       case 'error': return <XCircle size={16} />;
       case 'warning': return <AlertTriangle size={16} />;
       case 'info': return <CheckCircle size={16} />;
-      case 'debug': return <Activity size={16} />;
       default: return <AlertCircle size={16} />;
     }
-  };
-
-  const logLevelCounts = {
-    error: logEntries.filter(log => log.level === 'error').length,
-    warning: logEntries.filter(log => log.level === 'warning').length,
-    info: logEntries.filter(log => log.level === 'info').length,
-    debug: logEntries.filter(log => log.level === 'debug').length
   };
 
   return (
@@ -1515,46 +1694,6 @@ const LogsPage = () => {
       <div className="page-header">
         <h2>System Logs</h2>
         <p>Real-time system logs with advanced filtering and debugging tools</p>
-      </div>
-
-      {/* Log Summary Cards */}
-      <div className="logs-summary">
-        <div className="summary-card error">
-          <div className="summary-icon">
-            <XCircle size={20} />
-          </div>
-          <div className="summary-content">
-            <h4>{logLevelCounts.error}</h4>
-            <p>Errors (Last Hour)</p>
-          </div>
-        </div>
-        <div className="summary-card warning">
-          <div className="summary-icon">
-            <AlertTriangle size={20} />
-          </div>
-          <div className="summary-content">
-            <h4>{logLevelCounts.warning}</h4>
-            <p>Warnings (Last Hour)</p>
-          </div>
-        </div>
-        <div className="summary-card info">
-          <div className="summary-icon">
-            <CheckCircle size={20} />
-          </div>
-          <div className="summary-content">
-            <h4>{logLevelCounts.info}</h4>
-            <p>Info Messages</p>
-          </div>
-        </div>
-        <div className="summary-card success">
-          <div className="summary-icon">
-            <Activity size={20} />
-          </div>
-          <div className="summary-content">
-            <h4>Live</h4>
-            <p>Auto-refresh {autoRefresh ? 'ON' : 'OFF'}</p>
-          </div>
-        </div>
       </div>
 
       {/* Controls and Filters */}
@@ -1622,7 +1761,7 @@ const LogsPage = () => {
               >
                 <div className="log-main">
                   <div className="log-header">
-                    <div className="log-level" style={{ color: getLevelColor(log.level) }}>
+                    <div className="log-level">
                       {getLevelIcon(log.level)}
                       <span>{log.level.toUpperCase()}</span>
                     </div>
@@ -1658,26 +1797,6 @@ const LogsPage = () => {
             ))}
           </div>
         </div>
-
-        {/* Log Analytics Sidebar */}
-        <div className="logs-sidebar">
-          <div className="sidebar-section">
-            <h4>Log Distribution</h4>
-            <div className="log-chart">
-              <ResponsiveContainer width="100%" height={200}>
-                <BarChart data={[
-                  { level: 'Error', count: logLevelCounts.error, color: '#ef4444' },
-                  { level: 'Warning', count: logLevelCounts.warning, color: '#f59e0b' },
-                  { level: 'Info', count: logLevelCounts.info, color: '#3b82f6' }
-                ]}>
-                  <XAxis dataKey="level" tick={{ fontSize: 10 }} />
-                  <YAxis tick={{ fontSize: 10 }} />
-                  <Bar dataKey="count" fill="#8b5cf6" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   );
@@ -1686,6 +1805,7 @@ const LogsPage = () => {
 // Main App Component
 const ModelPulse = () => {
   const [currentPage, setCurrentPage] = useState('overview');
+  const [isDarkMode, setIsDarkMode] = useState(true);
 
   const menuItems = [
     { id: 'overview', label: 'Overview', icon: BarChart3 },
@@ -1709,13 +1829,23 @@ const ModelPulse = () => {
   };
 
   return (
-    <div className="app-container">
+    <div className={`app-container ${isDarkMode ? 'dark' : 'light'}`}>
       {/* Sidebar */}
       <div className="sidebar">
         <div className="logo-section">
           <div className="logo">
             <div className="logo-icon"></div>
             <h1>ModelPulse</h1>
+          </div>
+          <div className="header-controls">
+            {/* Theme Toggle */}
+            <button 
+              className="theme-toggle"
+              onClick={() => setIsDarkMode(!isDarkMode)}
+              title={`Switch to ${isDarkMode ? 'light' : 'dark'} mode`}
+            >
+              {isDarkMode ? '☀️' : '🌙'}
+            </button>
           </div>
         </div>
 
@@ -1755,16 +1885,6 @@ const ModelPulse = () => {
               <span className="mini-value">0.02%</span>
             </div>
           </div>
-          <div className="placeholder-bars">
-            <div className="bar-row">
-              <div className="bar long"></div>
-              <div className="bar long light"></div>
-            </div>
-            <div className="bar-row">
-              <div className="bar short"></div>
-              <div className="bar short light"></div>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -1780,6 +1900,50 @@ const ModelPulse = () => {
           background: #0f0f0f;
           font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
           color: #ffffff;
+        }
+
+        .learning-mode-banner {
+          background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+          border-radius: 12px;
+          margin-bottom: 24px;
+          padding: 16px;
+          box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+        }
+
+        .learning-banner-content {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+        }
+
+        .learning-banner-icon {
+          font-size: 24px;
+        }
+
+        .learning-banner-text {
+          flex: 1;
+          color: #ffffff;
+          font-weight: 500;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .learning-banner-dismiss {
+          background: rgba(255, 255, 255, 0.2);
+          border: 1px solid rgba(255, 255, 255, 0.3);
+          border-radius: 6px;
+          padding: 8px 16px;
+          color: #ffffff;
+          cursor: pointer;
+          font-size: 14px;
+          font-weight: 500;
+          transition: all 0.2s ease;
+        }
+
+        .learning-banner-dismiss:hover {
+          background: rgba(255, 255, 255, 0.3);
+          transform: translateY(-1px);
         }
 
         .critical-alert-banner {
@@ -1936,6 +2100,102 @@ const ModelPulse = () => {
         .logo-section {
           border-bottom: 1px solid #2a2a2a;
           padding-bottom: 24px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+
+        .header-controls {
+          display: flex;
+          gap: 8px;
+          align-items: center;
+        }
+
+        .learning-mode-toggle {
+          background: rgba(245, 158, 11, 0.1);
+          border: 1px solid rgba(245, 158, 11, 0.2);
+          border-radius: 8px;
+          padding: 8px 12px;
+          color: #f59e0b;
+          cursor: pointer;
+          font-size: 16px;
+          transition: all 0.2s ease;
+          position: relative;
+        }
+
+        .learning-mode-toggle:hover {
+          background: rgba(245, 158, 11, 0.2);
+          border-color: #f59e0b;
+          transform: scale(1.05);
+        }
+
+        .learning-mode-toggle.active {
+          background: rgba(245, 158, 11, 0.3);
+          border-color: #f59e0b;
+          box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2);
+        }
+
+        .learning-mode-toggle.active::after {
+          content: '';
+          position: absolute;
+          top: -2px;
+          right: -2px;
+          width: 8px;
+          height: 8px;
+          background: #f59e0b;
+          border-radius: 50%;
+          animation: pulse 2s infinite;
+        }
+
+        /* Learning Mode Enhancements */
+        .app-container.learning-mode .help-button {
+          animation: bounce 2s infinite;
+          opacity: 1;
+          border-color: #f59e0b;
+          background: rgba(245, 158, 11, 0.2);
+          color: #f59e0b;
+        }
+
+        .app-container.learning-mode .status-help-button {
+          animation: bounce 2s infinite;
+          border-color: #f59e0b;
+          background: rgba(245, 158, 11, 0.2);
+          color: #f59e0b;
+        }
+
+        .app-container.learning-mode .insight-help-button {
+          animation: bounce 2s infinite;
+          border-color: #f59e0b;
+          background: rgba(245, 158, 11, 0.2);
+          color: #f59e0b;
+        }
+
+        @keyframes bounce {
+          0%, 20%, 50%, 80%, 100% {
+            transform: translateY(0) scale(1);
+          }
+          40% {
+            transform: translateY(-3px) scale(1.1);
+          }
+          60% {
+            transform: translateY(-1px) scale(1.05);
+          }
+        }
+
+        .theme-toggle {
+          background: rgba(139, 92, 246, 0.1);
+          border: 1px solid rgba(139, 92, 246, 0.2);
+          border-radius: 8px;
+          padding: 8px 12px;
+          color: #8b5cf6;
+          cursor: pointer;
+          font-size: 16px;
+          transition: all 0.2s ease;
+        }
+
+        .theme-toggle:hover {
+          background: rgba(139, 92, 246, 0.2);
+          border-color: #8b5cf6;
         }
 
         .logo {
@@ -2034,35 +2294,6 @@ const ModelPulse = () => {
           color: #8b5cf6;
         }
 
-        .placeholder-bars {
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-        }
-
-        .bar-row {
-          display: flex;
-          gap: 8px;
-        }
-
-        .bar {
-          height: 4px;
-          background: linear-gradient(90deg, #8b5cf6 0%, #a855f7 100%);
-          border-radius: 2px;
-        }
-
-        .bar.long {
-          flex: 2;
-        }
-
-        .bar.short {
-          flex: 1;
-        }
-
-        .bar.light {
-          opacity: 0.3;
-        }
-
         .main-content {
           flex: 1;
           padding: 32px;
@@ -2094,7 +2325,7 @@ const ModelPulse = () => {
           font-size: 16px;
         }
 
-        .metrics-summary {
+        .metrics-summary, .drift-summary {
           display: grid;
           grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
           gap: 20px;
@@ -2107,7 +2338,7 @@ const ModelPulse = () => {
           border-radius: 16px;
           padding: 24px;
           position: relative;
-          overflow: hidden;
+          overflow: visible;
         }
 
         .metric-card.critical {
@@ -2129,11 +2360,201 @@ const ModelPulse = () => {
           margin-bottom: 12px;
         }
 
+        .metric-title-group {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
         .metric-header h4 {
           font-size: 14px;
           font-weight: 500;
           margin: 0;
           color: #9ca3af;
+        }
+
+        .help-button {
+          background: rgba(139, 92, 246, 0.1);
+          border: 1px solid rgba(139, 92, 246, 0.2);
+          border-radius: 4px;
+          padding: 4px;
+          color: #8b5cf6;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: all 0.2s ease;
+          opacity: 0.7;
+          min-width: 24px;
+          min-height: 24px;
+        }
+
+        .help-button:hover {
+          background: rgba(139, 92, 246, 0.2);
+          border-color: #8b5cf6;
+          opacity: 1;
+          transform: scale(1.1);
+        }
+
+        .metric-tooltip {
+          position: absolute;
+          top: -20px;
+          left: 50%;
+          transform: translateX(-50%);
+          background: linear-gradient(180deg, #1a1a1a 0%, #161616 100%);
+          border: 1px solid #8b5cf6;
+          border-radius: 12px;
+          padding: 16px;
+          width: 320px;
+          z-index: 1000;
+          box-shadow: 0 8px 25px rgba(139, 92, 246, 0.3);
+          animation: tooltipFadeIn 0.2s ease-out;
+        }
+
+        .metric-tooltip::before {
+          content: '';
+          position: absolute;
+          bottom: -8px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 0;
+          height: 0;
+          border-left: 8px solid transparent;
+          border-right: 8px solid transparent;
+          border-top: 8px solid #8b5cf6;
+        }
+
+        .metric-tooltip::after {
+          content: '';
+          position: absolute;
+          bottom: -7px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 0;
+          height: 0;
+          border-left: 7px solid transparent;
+          border-right: 7px solid transparent;
+          border-top: 7px solid #1a1a1a;
+        }
+
+        @keyframes tooltipFadeIn {
+          from {
+            opacity: 0;
+            transform: translateX(-50%) translateY(-10px);
+          }
+          to {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+          }
+        }
+
+        .tooltip-section {
+          margin-bottom: 12px;
+        }
+
+        .tooltip-section:last-child {
+          margin-bottom: 0;
+        }
+
+        .tooltip-section h5 {
+          font-size: 12px;
+          font-weight: 600;
+          color: #8b5cf6;
+          margin: 0 0 4px 0;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+
+        .tooltip-section p {
+          font-size: 12px;
+          line-height: 1.4;
+          margin: 0;
+          color: #e5e7eb;
+        }
+
+        .range-text {
+          color: #10b981 !important;
+          font-weight: 500;
+        }
+
+        .troubleshoot-warning {
+          color: #f59e0b !important;
+          font-weight: 500;
+        }
+
+        .troubleshoot-good {
+          color: #10b981 !important;
+          font-weight: 500;
+        }
+
+        .tooltip-close {
+          margin-top: 12px;
+          padding-top: 8px;
+          border-top: 1px solid rgba(139, 92, 246, 0.2);
+          text-align: center;
+        }
+
+        .tooltip-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 12px;
+          padding-bottom: 8px;
+          border-bottom: 1px solid rgba(139, 92, 246, 0.2);
+        }
+
+        .tooltip-header h5 {
+          font-size: 14px;
+          font-weight: 600;
+          color: #8b5cf6;
+          margin: 0;
+        }
+
+        .tooltip-close-x {
+          background: rgba(239, 68, 68, 0.1);
+          border: 1px solid rgba(239, 68, 68, 0.2);
+          border-radius: 50%;
+          width: 20px;
+          height: 20px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: #ef4444;
+          cursor: pointer;
+          font-size: 12px;
+          font-weight: bold;
+          transition: all 0.2s ease;
+        }
+
+        .tooltip-close-x:hover {
+          background: rgba(239, 68, 68, 0.2);
+          border-color: #ef4444;
+          transform: scale(1.1);
+        }
+
+        .tooltip-section h6 {
+          font-size: 12px;
+          font-weight: 600;
+          color: #8b5cf6;
+          margin: 0 0 4px 0;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+
+        .close-tooltip-btn {
+          background: rgba(139, 92, 246, 0.1);
+          border: 1px solid rgba(139, 92, 246, 0.2);
+          border-radius: 4px;
+          padding: 4px 8px;
+          color: #8b5cf6;
+          cursor: pointer;
+          font-size: 10px;
+          transition: all 0.2s ease;
+        }
+
+        .close-tooltip-btn:hover {
+          background: rgba(139, 92, 246, 0.2);
+          border-color: #8b5cf6;
         }
 
         .trend-up {
@@ -2155,7 +2576,7 @@ const ModelPulse = () => {
           color: #6b7280;
         }
 
-        .charts-grid {
+        .charts-grid, .training-enhanced-grid {
           display: grid;
           grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
           gap: 24px;
@@ -2172,6 +2593,11 @@ const ModelPulse = () => {
           flex-direction: column;
         }
 
+        .chart-container.large {
+          grid-column: span 2;
+          height: 400px;
+        }
+
         .chart-header {
           display: flex;
           justify-content: space-between;
@@ -2179,7 +2605,7 @@ const ModelPulse = () => {
           margin-bottom: 16px;
         }
 
-        .chart-header h3 {
+        .chart-header h3, .chart-header h4 {
           font-size: 14px;
           font-weight: 600;
           margin: 0;
@@ -2192,6 +2618,13 @@ const ModelPulse = () => {
           gap: 8px;
         }
 
+        .status-indicator-container {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          position: relative;
+        }
+
         .status-indicator {
           padding: 4px 12px;
           border-radius: 6px;
@@ -2199,9 +2632,49 @@ const ModelPulse = () => {
           font-weight: 500;
         }
 
+        .status-indicator.below-threshold {
+          background: rgba(239, 68, 68, 0.2);
+          color: #ef4444;
+        }
+
+        .status-indicator.healthy {
+          background: rgba(16, 185, 129, 0.2);
+          color: #10b981;
+        }
+
+        .status-indicator.high-latency {
+          background: rgba(245, 158, 11, 0.2);
+          color: #f59e0b;
+        }
+
+        .status-indicator.normal {
+          background: rgba(16, 185, 129, 0.2);
+          color: #10b981;
+        }
+
+        .status-indicator.stable {
+          background: rgba(16, 185, 129, 0.2);
+          color: #10b981;
+        }
+
         .status-indicator.critical {
           background: rgba(239, 68, 68, 0.2);
           color: #ef4444;
+        }
+
+        .status-indicator.converging-well {
+          background: rgba(16, 185, 129, 0.2);
+          color: #10b981;
+        }
+
+        .status-indicator.optimized {
+          background: rgba(16, 185, 129, 0.2);
+          color: #10b981;
+        }
+
+        .status-indicator.operational {
+          background: rgba(16, 185, 129, 0.2);
+          color: #10b981;
         }
 
         .status-indicator.warning {
@@ -2209,9 +2682,79 @@ const ModelPulse = () => {
           color: #f59e0b;
         }
 
-        .status-indicator.good {
-          background: rgba(16, 185, 129, 0.2);
-          color: #10b981;
+        .status-help-button {
+          background: rgba(139, 92, 246, 0.2);
+          border: 1px solid rgba(139, 92, 246, 0.3);
+          border-radius: 50%;
+          width: 14px;
+          height: 14px;
+          color: #8b5cf6;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 9px;
+          font-weight: bold;
+          transition: all 0.2s ease;
+        }
+
+        .status-help-button:hover {
+          background: rgba(139, 92, 246, 0.3);
+          border-color: #8b5cf6;
+          transform: scale(1.1);
+        }
+
+        .status-tooltip {
+          position: absolute;
+          top: -10px;
+          right: 0;
+          background: linear-gradient(180deg, #1a1a1a 0%, #161616 100%);
+          border: 1px solid #8b5cf6;
+          border-radius: 12px;
+          padding: 12px;
+          width: 250px;
+          z-index: 300;
+          box-shadow: 0 8px 25px rgba(139, 92, 246, 0.3);
+          animation: tooltipFadeIn 0.2s ease-out;
+        }
+
+        .status-explanation, .status-urgency, .status-action {
+          margin-bottom: 8px;
+        }
+
+        .status-action {
+          margin-bottom: 0;
+        }
+
+        .status-explanation h6, .status-urgency h6, .status-action h6 {
+          font-size: 10px;
+          font-weight: 600;
+          color: #8b5cf6;
+          margin: 0 0 4px 0;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+
+        .status-explanation p, .status-action p {
+          font-size: 11px;
+          line-height: 1.4;
+          margin: 0;
+          color: #e5e7eb;
+        }
+
+        .urgency-badge {
+          font-size: 9px;
+          font-weight: 700;
+          color: #ffffff;
+          padding: 2px 6px;
+          border-radius: 4px;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+
+        .action-recommendation {
+          color: #f59e0b !important;
+          font-weight: 500;
         }
 
         .chart-insight {
@@ -2224,6 +2767,73 @@ const ModelPulse = () => {
           border-radius: 8px;
           font-size: 12px;
           color: #9ca3af;
+          position: relative;
+        }
+
+        .insight-help-button {
+          background: rgba(139, 92, 246, 0.2);
+          border: 1px solid rgba(139, 92, 246, 0.3);
+          border-radius: 50%;
+          width: 16px;
+          height: 16px;
+          color: #8b5cf6;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 10px;
+          font-weight: bold;
+          transition: all 0.2s ease;
+          margin-left: auto;
+        }
+
+        .insight-help-button:hover {
+          background: rgba(139, 92, 246, 0.3);
+          border-color: #8b5cf6;
+          transform: scale(1.1);
+        }
+
+        .insight-explanation {
+          position: absolute;
+          top: -10px;
+          right: 0;
+          background: linear-gradient(180deg, #1a1a1a 0%, #161616 100%);
+          border: 1px solid #8b5cf6;
+          border-radius: 12px;
+          padding: 12px;
+          width: 280px;
+          z-index: 200;
+          box-shadow: 0 8px 25px rgba(139, 92, 246, 0.3);
+          animation: tooltipFadeIn 0.2s ease-out;
+        }
+
+        .explanation-section {
+          margin-bottom: 8px;
+        }
+
+        .explanation-section:last-child {
+          margin-bottom: 0;
+        }
+
+        .explanation-section h6 {
+          font-size: 11px;
+          font-weight: 600;
+          color: #8b5cf6;
+          margin: 0 0 4px 0;
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+        }
+
+        .explanation-section p {
+          font-size: 11px;
+          line-height: 1.4;
+          margin: 0;
+          color: #e5e7eb;
+        }
+
+        .action-text {
+          color: #f59e0b !important;
+          font-weight: 500;
         }
 
         .recommendations-section {
@@ -2535,354 +3145,6 @@ const ModelPulse = () => {
           transform: translateY(-1px);
         }
 
-        .enhanced-performance-grid {
-          background: linear-gradient(135deg, #1a1a1a 0%, #161616 50%, #121212 100%);
-          border: 1px solid #2a2a2a;
-          border-radius: 20px;
-          padding: 32px;
-          margin-bottom: 40px;
-          box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-        }
-
-        .performance-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 32px;
-          padding-bottom: 20px;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        }
-
-        .performance-header h3 {
-          font-size: 24px;
-          font-weight: 800;
-          color: #ffffff;
-          margin: 0;
-        }
-
-        .phase-selector {
-          display: flex;
-          gap: 4px;
-          background: rgba(255, 255, 255, 0.08);
-          border-radius: 12px;
-          padding: 6px;
-        }
-
-        .phase-btn {
-          background: transparent;
-          border: none;
-          border-radius: 8px;
-          padding: 12px 20px;
-          color: #9ca3af;
-          font-size: 13px;
-          font-weight: 600;
-          cursor: pointer;
-          transition: all 0.3s ease;
-        }
-
-        .phase-btn:hover {
-          background: rgba(139, 92, 246, 0.1);
-          color: #ffffff;
-        }
-
-        .phase-btn.active {
-          background: linear-gradient(135deg, #8b5cf6 0%, #a855f7 100%);
-          color: #ffffff;
-        }
-
-        .performance-overview {
-          display: flex;
-          flex-direction: column;
-          gap: 32px;
-        }
-
-        .performance-summary {
-          display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 24px;
-        }
-
-        .summary-stat {
-          text-align: center;
-          padding: 24px 20px;
-          background: rgba(139, 92, 246, 0.08);
-          border-radius: 16px;
-          border: 1px solid rgba(139, 92, 246, 0.2);
-        }
-
-        .stat-label {
-          display: block;
-          font-size: 13px;
-          color: #9ca3af;
-          margin-bottom: 12px;
-          font-weight: 500;
-          text-transform: uppercase;
-        }
-
-        .stat-value {
-          display: block;
-          font-size: 28px;
-          font-weight: 800;
-          color: #ffffff;
-          margin-bottom: 8px;
-        }
-
-        .stat-detail {
-          display: block;
-          font-size: 11px;
-          color: #6b7280;
-          font-weight: 500;
-        }
-
-        .phase-comparison {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 24px;
-        }
-
-        .phase-card {
-          background: rgba(255, 255, 255, 0.03);
-          border: 1px solid #2a2a2a;
-          border-radius: 16px;
-          padding: 24px;
-        }
-
-        .phase-card.forward {
-          border-left: 4px solid #10b981;
-        }
-
-        .phase-card.backward {
-          border-left: 4px solid #ef4444;
-        }
-
-        .phase-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 20px;
-          padding-bottom: 16px;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-        }
-
-        .phase-header h4 {
-          font-size: 16px;
-          font-weight: 600;
-          color: #ffffff;
-          margin: 0;
-        }
-
-        .phase-time {
-          font-size: 20px;
-          font-weight: 700;
-        }
-
-        .phase-card.forward .phase-time {
-          color: #10b981;
-        }
-
-        .phase-card.backward .phase-time {
-          color: #ef4444;
-        }
-
-        .phase-metrics {
-          display: flex;
-          flex-direction: column;
-          gap: 12px;
-        }
-
-        .phase-metric {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          font-size: 14px;
-          padding: 8px 12px;
-          background: rgba(255, 255, 255, 0.02);
-          border-radius: 8px;
-        }
-
-        .phase-metric span:first-child {
-          color: #9ca3af;
-          font-weight: 500;
-        }
-
-        .phase-metric span:last-child {
-          color: #ffffff;
-          font-weight: 700;
-        }
-
-        .performance-insight {
-          display: flex;
-          align-items: center;
-          gap: 20px;
-          padding: 24px;
-          background: rgba(139, 92, 246, 0.12);
-          border: 1px solid rgba(139, 92, 246, 0.3);
-          border-radius: 16px;
-        }
-
-        .insight-icon {
-          font-size: 28px;
-        }
-
-        .insight-content h4 {
-          font-size: 18px;
-          font-weight: 700;
-          color: #ffffff;
-          margin: 0 0 8px 0;
-        }
-
-        .insight-content p {
-          font-size: 14px;
-          color: #d1d5db;
-          margin: 0;
-        }
-
-        .phase-detail {
-          background: rgba(255, 255, 255, 0.03);
-          border: 1px solid #2a2a2a;
-          border-radius: 20px;
-          padding: 32px;
-        }
-
-        .phase-detail.forward {
-          border-left: 4px solid #10b981;
-        }
-
-        .phase-detail.backward {
-          border-left: 4px solid #ef4444;
-        }
-
-        .detail-header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          margin-bottom: 32px;
-          padding-bottom: 20px;
-          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        }
-
-        .detail-header h4 {
-          font-size: 24px;
-          font-weight: 700;
-          color: #ffffff;
-          margin: 0;
-        }
-
-        .detail-status .status-badge {
-          padding: 6px 16px;
-          border-radius: 8px;
-          font-size: 11px;
-          font-weight: 600;
-        }
-
-        .status-badge.good {
-          background: rgba(16, 185, 129, 0.2);
-          color: #10b981;
-        }
-
-        .detail-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 32px;
-          margin-bottom: 24px;
-        }
-
-        .detail-card {
-          background: rgba(139, 92, 246, 0.08);
-          border: 1px solid rgba(139, 92, 246, 0.15);
-          border-radius: 16px;
-          padding: 24px;
-        }
-
-        .detail-card h5 {
-          font-size: 16px;
-          font-weight: 700;
-          color: #ffffff;
-          margin: 0 0 20px 0;
-        }
-
-        .detail-metrics {
-          display: flex;
-          flex-direction: column;
-          gap: 12px;
-        }
-
-        .detail-metric {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          padding: 12px 16px;
-          background: rgba(255, 255, 255, 0.03);
-          border-radius: 10px;
-        }
-
-        .detail-metric span:first-child {
-          color: #9ca3af;
-          font-weight: 500;
-        }
-
-        .metric-highlight {
-          color: #8b5cf6 !important;
-          font-weight: 700 !important;
-        }
-
-        .optimization-suggestions {
-          margin-top: 24px;
-        }
-
-        .optimization-suggestions h5 {
-          font-size: 16px;
-          font-weight: 600;
-          color: #ffffff;
-          margin: 0 0 16px 0;
-        }
-
-        .suggestions-list {
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-        }
-
-        .suggestion-item {
-          padding: 8px 12px;
-          border-radius: 6px;
-          font-size: 12px;
-          font-weight: 500;
-        }
-
-        .suggestion-item.good {
-          background: rgba(16, 185, 129, 0.1);
-          color: #10b981;
-        }
-
-        .suggestion-item.info {
-          background: rgba(59, 130, 246, 0.1);
-          color: #3b82f6;
-        }
-
-        .training-enhanced-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-          gap: 24px;
-          margin-bottom: 32px;
-        }
-
-        .chart-container.large {
-          grid-column: span 2;
-          height: 400px;
-        }
-
-        .training-recommendations {
-          margin-bottom: 32px;
-        }
-
-        .training-recommendations h3 {
-          font-size: 20px;
-          font-weight: 600;
-          margin: 0 0 16px 0;
-          color: #ffffff;
-        }
-
         /* Spatial Page Styles */
         .spatial-status-banner {
           background: linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%);
@@ -2962,71 +3224,71 @@ const ModelPulse = () => {
           margin: 0;
         }
 
-        .globe-controls {
-          display: flex;
-          gap: 8px;
-        }
-
-        .control-btn {
-          background: rgba(139, 92, 246, 0.1);
-          border: 1px solid rgba(139, 92, 246, 0.2);
-          border-radius: 6px;
-          padding: 6px 12px;
-          color: #8b5cf6;
-          font-size: 12px;
-          cursor: pointer;
-          transition: all 0.2s ease;
-        }
-
-        .control-btn.active {
-          background: rgba(139, 92, 246, 0.3);
-          border-color: #8b5cf6;
-          color: #ffffff;
-        }
-
-        .flat-map-container {
+        .rotating-globe-container {
           flex: 1;
-          background: #0a0a0a;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          background: radial-gradient(circle at center, rgba(139, 92, 246, 0.05) 0%, transparent 70%);
           border-radius: 8px;
-          overflow: hidden;
           position: relative;
         }
 
-        .world-map {
-          width: 100%;
-          height: 100%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background: radial-gradient(circle at center, #1a1a1a 0%, #0a0a0a 100%);
+        .globe-svg {
+          filter: drop-shadow(0 4px 20px rgba(139, 92, 246, 0.2));
         }
 
-        .map-svg {
-          width: 100%;
-          height: 100%;
-          max-width: 100%;
-          max-height: 100%;
-        }
-
-        .deployment-point {
-          cursor: pointer;
+        .deployment-circle {
           transition: all 0.2s ease;
         }
 
-        .deployment-point:hover .deployment-circle {
-          r: 16;
-          stroke-width: 3;
+        .deployment-circle:hover {
+          stroke-width: 2;
+          filter: brightness(1.2);
         }
 
-        .deployment-point:hover .deployment-glow {
-          opacity: 0.4;
-          r: 25;
+        .deployment-label {
+          transition: all 0.2s ease;
+          pointer-events: none;
         }
 
-        .globe-canvas {
-          flex: 1;
-          border-radius: 8px;
-          overflow: hidden;
+        .label-connector {
+          transition: all 0.2s ease;
+          pointer-events: none;
+        }
+
+        .label-background {
+          transition: all 0.2s ease;
+          pointer-events: none;
+        }
+
+        .deployment-circle:hover + .label-connector,
+        .deployment-circle:hover ~ .label-background,
+        .deployment-circle:hover ~ .deployment-label {
+          opacity: 1 !important;
+        }
+
+        .globe-controls {
+          margin-top: 16px;
+          text-align: center;
+        }
+
+        .rotation-indicator {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+        }
+
+        .rotation-text {
+          font-size: 12px;
+          color: #9ca3af;
+          font-weight: 500;
+        }
+
+        .app-container.light .rotation-text {
+          color: #374151;
         }
 
         .globe-legend {
@@ -3229,48 +3491,6 @@ const ModelPulse = () => {
         }
 
         /* Drift Page Styles */
-        .drift-alert-banner {
-          background: linear-gradient(90deg, #ef4444, #dc2626);
-          border-radius: 12px;
-          margin-bottom: 24px;
-          padding: 16px;
-          animation: pulse 2s infinite;
-        }
-
-        .alert-content {
-          display: flex;
-          align-items: center;
-          gap: 16px;
-        }
-
-        .alert-text {
-          flex: 1;
-          color: #ffffff;
-          font-weight: 500;
-        }
-
-        .alert-action {
-          background: rgba(255, 255, 255, 0.2);
-          border: 1px solid rgba(255, 255, 255, 0.3);
-          border-radius: 8px;
-          padding: 8px 16px;
-          color: #ffffff;
-          cursor: pointer;
-          font-size: 14px;
-          transition: all 0.2s ease;
-        }
-
-        .alert-action:hover {
-          background: rgba(255, 255, 255, 0.3);
-        }
-
-        .drift-summary {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-          gap: 20px;
-          margin-bottom: 32px;
-        }
-
         .drift-layout {
           display: grid;
           grid-template-columns: 400px 1fr;
@@ -3302,15 +3522,6 @@ const ModelPulse = () => {
           font-weight: 600;
           color: #ffffff;
           margin: 0;
-        }
-
-        .time-select {
-          background: rgba(255, 255, 255, 0.05);
-          border: 1px solid #2a2a2a;
-          border-radius: 6px;
-          padding: 6px 12px;
-          color: #ffffff;
-          font-size: 12px;
         }
 
         .features-list {
@@ -3422,137 +3633,7 @@ const ModelPulse = () => {
           margin: 0;
         }
 
-        .analysis-actions {
-          display: flex;
-          gap: 8px;
-        }
-
-        .chart-legend {
-          display: flex;
-          gap: 16px;
-        }
-
-        .legend-color {
-          width: 12px;
-          height: 12px;
-          border-radius: 2px;
-        }
-
-        .stats-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-          gap: 16px;
-          margin-top: 24px;
-        }
-
-        .stat-card {
-          background: linear-gradient(180deg, #1a1a1a 0%, #161616 100%);
-          border: 1px solid #2a2a2a;
-          border-radius: 12px;
-          padding: 20px;
-          text-align: center;
-        }
-
-        .stat-card h5 {
-          font-size: 12px;
-          color: #9ca3af;
-          margin: 0 0 8px 0;
-          font-weight: 500;
-        }
-
-        .stat-value {
-          font-size: 24px;
-          font-weight: 700;
-          margin: 8px 0;
-        }
-
-        .stat-value.critical {
-          color: #ef4444;
-        }
-
-        .stat-value.warning {
-          color: #f59e0b;
-        }
-
-        .stat-value.good {
-          color: #10b981;
-        }
-
-        .stat-description {
-          font-size: 11px;
-          color: #9ca3af;
-        }
-
-        .drift-recommendations {
-          margin-top: 48px;
-        }
-
-        .drift-recommendations h2 {
-          font-size: 24px;
-          font-weight: 700;
-          margin: 0 0 24px 0;
-          color: #ffffff;
-          background: linear-gradient(135deg, #ffffff 0%, #9ca3af 100%);
-          -webkit-background-clip: text;
-          -webkit-text-fill-color: transparent;
-          background-clip: text;
-        }
-
         /* Logs Page Styles */
-        .logs-summary {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-          gap: 16px;
-          margin-bottom: 24px;
-        }
-
-        .logs-summary .summary-card {
-          background: linear-gradient(180deg, #1a1a1a 0%, #161616 100%);
-          border: 1px solid #2a2a2a;
-          border-radius: 12px;
-          padding: 20px;
-          display: flex;
-          align-items: center;
-          gap: 16px;
-          border-left: 4px solid;
-        }
-
-        .logs-summary .summary-card.error {
-          border-left-color: #ef4444;
-        }
-
-        .logs-summary .summary-card.warning {
-          border-left-color: #f59e0b;
-        }
-
-        .logs-summary .summary-card.info {
-          border-left-color: #3b82f6;
-        }
-
-        .logs-summary .summary-card.success {
-          border-left-color: #10b981;
-        }
-
-        .summary-icon {
-          padding: 8px;
-          border-radius: 8px;
-          background: rgba(139, 92, 246, 0.1);
-          color: #8b5cf6;
-        }
-
-        .summary-content h4 {
-          font-size: 24px;
-          font-weight: 700;
-          margin: 0 0 4px 0;
-          color: #ffffff;
-        }
-
-        .summary-content p {
-          font-size: 12px;
-          color: #9ca3af;
-          margin: 0;
-        }
-
         .logs-controls {
           display: flex;
           justify-content: space-between;
@@ -3645,7 +3726,7 @@ const ModelPulse = () => {
 
         .logs-layout {
           display: grid;
-          grid-template-columns: 1fr 350px;
+          grid-template-columns: 1fr;
           gap: 24px;
         }
 
@@ -3703,10 +3784,6 @@ const ModelPulse = () => {
 
         .log-entry.info {
           border-left-color: #3b82f6;
-        }
-
-        .log-entry.debug {
-          border-left-color: #9ca3af;
         }
 
         .log-entry:hover {
@@ -3822,28 +3899,321 @@ const ModelPulse = () => {
           word-break: break-all;
         }
 
-        .logs-sidebar {
-          display: flex;
-          flex-direction: column;
-          gap: 20px;
+        /* Light Mode Styles */
+        .app-container.light {
+          background: #f8fafc;
+          color: #1e293b;
         }
 
-        .sidebar-section {
-          background: linear-gradient(180deg, #1a1a1a 0%, #161616 100%);
-          border: 1px solid #2a2a2a;
-          border-radius: 12px;
-          padding: 20px;
+        .app-container.light .sidebar {
+          background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+          border-right: 1px solid #e2e8f0;
         }
 
-        .sidebar-section h4 {
-          font-size: 16px;
-          font-weight: 600;
+        .app-container.light .logo-section {
+          border-bottom: 1px solid #e2e8f0;
+        }
+
+        .app-container.light .nav-item {
+          color: #64748b;
+        }
+
+        .app-container.light .nav-item:hover {
+          background: rgba(139, 92, 246, 0.1);
+          color: #1e293b;
+        }
+
+        .app-container.light .nav-item.active {
+          background: linear-gradient(135deg, #8b5cf6 0%, #a855f7 100%);
           color: #ffffff;
-          margin: 0 0 16px 0;
         }
 
-        .log-chart {
-          height: 200px;
+        .app-container.light .interface-placeholder {
+          background: rgba(139, 92, 246, 0.05);
+          border: 1px solid rgba(139, 92, 246, 0.2);
+        }
+
+        .app-container.light .metric-card {
+          background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+          border: 1px solid #e2e8f0;
+          color: #1e293b;
+        }
+
+        .app-container.light .metric-header h4 {
+          color: #1e293b;
+        }
+
+        .app-container.light .chart-container {
+          background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+          border: 1px solid #e2e8f0;
+        }
+
+        .app-container.light .chart-header h3, .app-container.light .chart-header h4 {
+          color: #1e293b;
+        }
+
+        .app-container.light .page-header h2 {
+          background: linear-gradient(135deg, #1e293b 0%, #64748b 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+          background-clip: text;
+        }
+
+        .app-container.light .page-header p {
+          color: #475569;
+        }
+
+        .app-container.light .recommendation-card {
+          background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+          border: 1px solid #e2e8f0;
+        }
+
+        .app-container.light .recommendation-content h4 {
+          color: #1e293b;
+        }
+
+        .app-container.light .recommendation-content p {
+          color: #475569;
+        }
+
+        .app-container.light .metric-tooltip {
+          background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+          border: 1px solid #8b5cf6;
+          box-shadow: 0 8px 25px rgba(139, 92, 246, 0.2);
+        }
+
+        .app-container.light .tooltip-section p {
+          color: #1e293b;
+        }
+
+        .app-container.light .help-button {
+          background: rgba(139, 92, 246, 0.1);
+          border: 1px solid rgba(139, 92, 246, 0.2);
+          color: #8b5cf6;
+        }
+
+        .app-container.light .summary-card {
+          background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+          border: 1px solid #e2e8f0;
+        }
+
+        .app-container.light .summary-card h4 {
+          color: #1e293b;
+        }
+
+        .app-container.light .summary-card p {
+          color: #475569;
+        }
+
+        .app-container.light .summary-trend {
+          color: #64748b;
+        }
+
+        .app-container.light .alert-item {
+          background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+          border: 1px solid #e2e8f0;
+        }
+
+        .app-container.light .alert-message {
+          color: #1e293b;
+        }
+
+        .app-container.light .alert-time {
+          color: #475569;
+        }
+
+        .app-container.light .alert-feature {
+          background: rgba(139, 92, 246, 0.15);
+          color: #7c3aed;
+        }
+
+        .app-container.light .alert-region {
+          background: rgba(59, 130, 246, 0.15);
+          color: #2563eb;
+        }
+
+        .app-container.light .spatial-status-banner {
+          background: linear-gradient(135deg, #ffffff 0%, #f1f5f9 100%);
+          border: 1px solid #cbd5e1;
+        }
+
+        .app-container.light .status-item {
+          color: #1e293b;
+        }
+
+        .app-container.light .status-metric {
+          color: #1e293b;
+        }
+
+        .app-container.light .globe-container {
+          background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+          border: 1px solid #e2e8f0;
+        }
+
+        .app-container.light .globe-header h3 {
+          color: #1e293b;
+        }
+
+        .app-container.light .deployment-details {
+          background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+          border: 1px solid #e2e8f0;
+        }
+
+        .app-container.light .deployment-details h3 {
+          color: #1e293b;
+        }
+
+        .app-container.light .deployment-name {
+          color: #1e293b;
+        }
+
+        .app-container.light .metric-label {
+          color: #475569;
+        }
+
+        .app-container.light .metric-value {
+          color: #1e293b;
+        }
+
+        .app-container.light .metric-panel {
+          background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+          border: 1px solid #e2e8f0;
+        }
+
+        .app-container.light .metric-panel h4 {
+          color: #1e293b;
+        }
+
+        .app-container.light .features-panel {
+          background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+          border: 1px solid #e2e8f0;
+        }
+
+        .app-container.light .panel-header h3 {
+          color: #1e293b;
+        }
+
+        .app-container.light .feature-name {
+          color: #1e293b;
+        }
+
+        .app-container.light .feature-type {
+          color: #475569;
+          background: rgba(148, 163, 184, 0.15);
+        }
+
+        .app-container.light .drift-label {
+          color: #475569;
+        }
+
+        .app-container.light .analysis-header h3 {
+          color: #1e293b;
+        }
+
+        .app-container.light .logs-controls {
+          background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+          border: 1px solid #e2e8f0;
+        }
+
+        .app-container.light .search-input {
+          background: rgba(148, 163, 184, 0.1);
+          border: 1px solid #cbd5e1;
+          color: #1e293b;
+        }
+
+        .app-container.light .search-input::placeholder {
+          color: #64748b;
+        }
+
+        .app-container.light .filter-select {
+          background: rgba(148, 163, 184, 0.1);
+          border: 1px solid #cbd5e1;
+          color: #1e293b;
+        }
+
+        .app-container.light .logs-list {
+          background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+          border: 1px solid #e2e8f0;
+        }
+
+        .app-container.light .logs-header h3 {
+          color: #1e293b;
+        }
+
+        .app-container.light .log-entry {
+          background: rgba(148, 163, 184, 0.05);
+          border: 1px solid #e2e8f0;
+        }
+
+        .app-container.light .log-entry:hover {
+          background: rgba(139, 92, 246, 0.1);
+        }
+
+        .app-container.light .log-level {
+          color: inherit;
+        }
+
+        .app-container.light .log-timestamp {
+          color: #475569;
+        }
+
+        .app-container.light .log-message {
+          color: #1e293b;
+        }
+
+        .app-container.light .log-source {
+          background: rgba(139, 92, 246, 0.15);
+          color: #7c3aed;
+        }
+
+        .app-container.light .log-tag {
+          background: rgba(139, 92, 246, 0.15);
+          color: #7c3aed;
+        }
+
+        .app-container.light .log-details h4 {
+          color: #1e293b;
+        }
+
+        .app-container.light .detail-key {
+          color: #475569;
+        }
+
+        .app-container.light .detail-value {
+          color: #1e293b;
+        }
+
+        .app-container.light .status-tooltip {
+          background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+          border: 1px solid #8b5cf6;
+          box-shadow: 0 8px 25px rgba(139, 92, 246, 0.2);
+        }
+
+        .app-container.light .status-explanation p, .app-container.light .status-action p {
+          color: #1e293b;
+        }
+
+        .app-container.light .insight-explanation {
+          background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+          border: 1px solid #8b5cf6;
+          box-shadow: 0 8px 25px rgba(139, 92, 246, 0.2);
+        }
+
+        .app-container.light .explanation-section p {
+          color: #1e293b;
+        }
+
+        .app-container.light .metric-threshold {
+          color: #475569;
+        }
+
+        .app-container.light .chart-insight {
+          background: rgba(139, 92, 246, 0.1);
+          color: #475569;
+        }
+
+        .app-container.light .legend-item {
+          color: #1e293b;
         }
 
         /* Responsive Design */
@@ -3852,37 +4222,12 @@ const ModelPulse = () => {
             grid-template-columns: 1fr;
           }
 
-          .deployment-details {
-            height: auto;
-            max-height: 400px;
-          }
-
           .drift-layout {
             grid-template-columns: 1fr;
           }
 
-          .features-panel {
-            max-height: none;
-          }
-
-          .performance-summary {
-            grid-template-columns: repeat(2, 1fr);
-          }
-          
-          .phase-comparison {
-            grid-template-columns: 1fr;
-          }
-          
-          .detail-grid {
-            grid-template-columns: 1fr;
-          }
-          
           .chart-container.large {
             grid-column: span 1;
-          }
-
-          .logs-layout {
-            grid-template-columns: 1fr;
           }
         }
 
@@ -3899,9 +4244,34 @@ const ModelPulse = () => {
             gap: 16px;
           }
 
+          .logo-section {
+            flex-direction: column;
+            gap: 12px;
+            align-items: center;
+            border-bottom: none;
+            padding-bottom: 12px;
+          }
+
+          .header-controls {
+            flex-wrap: wrap;
+            justify-content: center;
+          }
+
           .nav {
             flex-direction: row;
             overflow-x: auto;
+            gap: 4px;
+          }
+
+          .nav-item {
+            min-width: 100px;
+            justify-content: center;
+            padding: 8px 12px;
+            font-size: 12px;
+          }
+
+          .nav-item span {
+            display: none;
           }
 
           .interface-placeholder {
@@ -3916,37 +4286,10 @@ const ModelPulse = () => {
             grid-template-columns: 1fr;
           }
 
-          .performance-summary {
-            grid-template-columns: 1fr;
-          }
-          
           .banner-content {
             flex-direction: column;
             text-align: center;
             gap: 16px;
-          }
-          
-          .performance-header {
-            flex-direction: column;
-            gap: 16px;
-            align-items: flex-start;
-          }
-          
-          .enhanced-performance-grid {
-            padding: 20px;
-          }
-
-          .logs-controls {
-            flex-direction: column;
-            align-items: stretch;
-          }
-
-          .controls-left, .controls-right {
-            justify-content: center;
-          }
-
-          .search-container {
-            min-width: auto;
           }
 
           .detail-item {
@@ -3954,8 +4297,172 @@ const ModelPulse = () => {
             gap: 4px;
           }
 
-          .logs-summary {
-            grid-template-columns: repeat(2, 1fr);
+          .search-container {
+            min-width: 200px;
+          }
+
+          .controls-left {
+            flex-direction: column;
+            width: 100%;
+          }
+
+          .logs-controls {
+            flex-direction: column;
+            align-items: stretch;
+          }
+
+          /* Mobile Learning Mode Improvements */
+          .learning-mode-banner {
+            padding: 12px;
+            margin-bottom: 16px;
+          }
+
+          .learning-banner-content {
+            flex-direction: column;
+            gap: 12px;
+            text-align: center;
+          }
+
+          .learning-banner-text {
+            font-size: 14px;
+            justify-content: center;
+          }
+
+          .learning-banner-dismiss {
+            padding: 6px 12px;
+            font-size: 12px;
+          }
+
+          /* Mobile Tooltip Adjustments */
+          .metric-tooltip {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90vw;
+            max-width: 300px;
+            z-index: 1000;
+          }
+
+          .status-tooltip {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90vw;
+            max-width: 250px;
+            z-index: 1000;
+          }
+
+          .insight-explanation {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90vw;
+            max-width: 280px;
+            z-index: 1000;
+          }
+
+          /* Mobile Help Button Improvements */
+          .help-button {
+            padding: 6px;
+            min-width: 28px;
+            min-height: 28px;
+          }
+
+          .status-help-button {
+            width: 20px;
+            height: 20px;
+            font-size: 11px;
+          }
+
+          .insight-help-button {
+            width: 22px;
+            height: 22px;
+            font-size: 12px;
+          }
+
+          /* Learning Mode Mobile Optimizations */
+          .app-container.learning-mode .help-button {
+            background: rgba(245, 158, 11, 0.3);
+            border-color: #f59e0b;
+            color: #f59e0b;
+            animation: none; /* Remove bounce on mobile */
+            transform: scale(1.1);
+          }
+
+          .app-container.learning-mode .status-help-button {
+            background: rgba(245, 158, 11, 0.3);
+            border-color: #f59e0b;
+            color: #f59e0b;
+            animation: none;
+            transform: scale(1.1);
+          }
+
+          .app-container.learning-mode .insight-help-button {
+            background: rgba(245, 158, 11, 0.3);
+            border-color: #f59e0b;
+            color: #f59e0b;
+            animation: none;
+            transform: scale(1.1);
+          }
+
+          /* Mobile Metrics Grid */
+          .metrics-summary, .drift-summary {
+            grid-template-columns: 1fr;
+            gap: 16px;
+          }
+
+          .metric-card {
+            padding: 16px;
+          }
+
+          .metric-value {
+            font-size: 24px;
+          }
+
+          /* Mobile Recommendations */
+          .recommendations-grid {
+            grid-template-columns: 1fr;
+          }
+
+          .recommendation-card {
+            padding: 16px;
+            flex-direction: column;
+            gap: 12px;
+          }
+
+          .recommendation-icon {
+            align-self: flex-start;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .page-header h2 {
+            font-size: 24px;
+          }
+
+          .page-header p {
+            font-size: 14px;
+          }
+
+          .learning-mode-toggle, .theme-toggle {
+            padding: 6px 10px;
+            font-size: 14px;
+          }
+
+          .metric-tooltip, .status-tooltip, .insight-explanation {
+            width: 95vw;
+            padding: 12px;
+          }
+
+          .tooltip-section h5, .status-explanation h6, .status-urgency h6, .status-action h6, .explanation-section h6 {
+            font-size: 10px;
+          }
+
+          .tooltip-section p, .status-explanation p, .status-action p, .explanation-section p {
+            font-size: 10px;
           }
         }
       `}</style>
